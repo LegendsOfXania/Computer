@@ -11,7 +11,7 @@ use crate::data;
 use arc_swap::ArcSwap;
 use computer_model::{
     Library,
-    entry::Entry,
+    Entry,
     id::{EntryId, PageId},
     page::Page,
     protocol::event::Event,

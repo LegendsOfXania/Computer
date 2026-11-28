@@ -9,12 +9,13 @@ pub use computer_model;
 pub use computer_model::{
     EntryDefinition, FieldKind, FieldNode, Fire, Interaction, Node, Value, id,
 };
-
 pub use cosmos_sdk_macro::{Entry, Field, entry, tags};
-
 pub use entry::{Entry, RegisteredEntry, Taggable};
 pub use field::Field;
-pub use ipc::{is_active, register, register_triggerable};
+pub use ipc::{
+    Transport, connect, engine, fire_event, handle, is_active, load, register,
+    register_triggerable, unload,
+};
 
 #[doc(hidden)]
 pub mod __private {

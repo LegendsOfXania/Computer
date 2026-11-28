@@ -1,4 +1,5 @@
-use std::collections::HashMap;
+
+use std::collections::{HashMap, HashSet};
 use std::env;
 use std::error::Error;
 use std::fmt::Write as _;
@@ -24,7 +25,11 @@ fn main() -> Res<()> {
     fs::write(out.join("types.rs"), types(&resolve, cbor)?)?;
     fs::write(
         out.join("ipc.rs"),
-        if cbor { ipc(&resolve, world)? } else { String::new() },
+        if cbor {
+            ipc(&resolve, world)?
+        } else {
+            String::new()
+        },
     )?;
 
     Ok(())
@@ -38,7 +43,18 @@ fn types(resolve: &Resolve, cbor: bool) -> Res<String> {
         let (Some(name), false) = (&def.name, matches!(def.kind, TypeDefKind::Type(_))) else {
             continue;
         };
-        let ipc_only = matches!(def.owner, TypeOwner::Interface(id) if !resolve.interfaces[id].functions.is_empty());
+
+        let ipc_only = match &def.owner {
+            TypeOwner::Interface(id) => {
+                let interface = resolve
+                    .interfaces
+                    .get(*id)
+                    .ok_or("invalid WIT interface reference")?;
+
+                !interface.functions.is_empty()
+            }
+            _ => false,
+        };
 
         if ipc_only && !cbor {
             continue;
@@ -50,13 +66,28 @@ fn types(resolve: &Resolve, cbor: bool) -> Res<String> {
             return Err(format!("duplicate WIT type `{name}`").into());
         }
 
-        let n = |i: usize| if cbor { format!("#[n({i})] ") } else { String::new() };
+        let n = |i: usize| {
+            if cbor {
+                format!("#[n({i})] ")
+            } else {
+                String::new()
+            }
+        };
+
         let derive = |extra: &str, attr: &str| {
             format!(
                 "{}#[derive(Debug, Clone, PartialEq{extra}, serde::Serialize, serde::Deserialize{})]\n{}",
                 docs(&def.docs, ""),
-                if cbor { ", minicbor::Encode, minicbor::Decode" } else { "" },
-                if cbor { format!("#[cbor({attr})]\n") } else { String::new() },
+                if cbor {
+                    ", minicbor::Encode, minicbor::Decode"
+                } else {
+                    ""
+                },
+                if cbor {
+                    format!("#[cbor({attr})]\n")
+                } else {
+                    String::new()
+                },
             )
         };
 
@@ -64,6 +95,7 @@ fn types(resolve: &Resolve, cbor: bool) -> Res<String> {
             TypeDefKind::Record(record) => {
                 out += &derive("", "array");
                 writeln!(out, "pub struct {name} {{")?;
+
                 for (i, field) in record.fields.iter().enumerate() {
                     writeln!(
                         out,
@@ -75,25 +107,49 @@ fn types(resolve: &Resolve, cbor: bool) -> Res<String> {
                     )?;
                 }
             }
+
             TypeDefKind::Enum(enum_) => {
                 out += &derive(", Copy, Eq", "index_only");
                 writeln!(out, "pub enum {name} {{")?;
+
                 for (i, case) in enum_.cases.iter().enumerate() {
-                    writeln!(out, "{}    {}{},", docs(&case.docs, "    "), n(i), camel(&case.name))?;
+                    writeln!(
+                        out,
+                        "{}    {}{},",
+                        docs(&case.docs, "    "),
+                        n(i),
+                        camel(&case.name)
+                    )?;
                 }
             }
+
             TypeDefKind::Variant(variant) => {
                 out += &derive("", "flat");
                 writeln!(out, "pub enum {name} {{")?;
+
                 for (i, case) in variant.cases.iter().enumerate() {
                     let payload = case
                         .ty
-                        .map(|ty| Ok::<_, Box<dyn Error>>(format!("({}{})", n(0), rust_type(resolve, ty)?)))
+                        .map(|ty| {
+                            Ok::<_, Box<dyn Error>>(format!(
+                                "({}{})",
+                                n(0),
+                                rust_type(resolve, ty)?
+                            ))
+                        })
                         .transpose()?
                         .unwrap_or_default();
-                    writeln!(out, "{}    {}{}{payload},", docs(&case.docs, "    "), n(i), camel(&case.name))?;
+
+                    writeln!(
+                        out,
+                        "{}    {}{}{payload},",
+                        docs(&case.docs, "    "),
+                        n(i),
+                        camel(&case.name)
+                    )?;
                 }
             }
+
             _ => return Err(format!("unsupported WIT type definition `{name}`").into()),
         }
 
@@ -104,7 +160,11 @@ fn types(resolve: &Resolve, cbor: bool) -> Res<String> {
 }
 
 fn ipc(resolve: &Resolve, world: WorldId) -> Res<String> {
-    let world = &resolve.worlds[world];
+    let world = resolve
+        .worlds
+        .get(world)
+        .ok_or("invalid WIT world reference")?;
+
     let mut ids = HashMap::new();
     let mut out = String::new();
 
@@ -117,10 +177,24 @@ fn ipc(resolve: &Resolve, world: WorldId) -> Res<String> {
     Ok(out)
 }
 
-fn interface(resolve: &Resolve, id: InterfaceId, ids: &mut HashMap<u32, String>) -> Res<String> {
-    let interface = &resolve.interfaces[id];
-    let name = interface.name.as_deref().ok_or("unnamed WIT interface")?;
-    let qualified = resolve.id_of(id).ok_or("WIT interface has no qualified name")?;
+fn interface(
+    resolve: &Resolve,
+    id: InterfaceId,
+    ids: &mut HashMap<u32, String>,
+) -> Res<String> {
+    let interface = resolve
+        .interfaces
+        .get(id)
+        .ok_or("invalid WIT interface reference")?;
+
+    let name = interface
+        .name
+        .as_deref()
+        .ok_or("unnamed WIT interface")?;
+
+    let qualified = resolve
+        .id_of(id)
+        .ok_or("WIT interface has no qualified name")?;
 
     if interface.functions.is_empty() {
         return Ok(String::new());
@@ -130,8 +204,14 @@ fn interface(resolve: &Resolve, id: InterfaceId, ids: &mut HashMap<u32, String>)
         (String::new(), String::new(), String::new(), String::new());
 
     for (function_name, function) in &interface.functions {
-        if !matches!(function.kind, FunctionKind::Freestanding | FunctionKind::AsyncFreestanding) {
-            return Err(format!("`{qualified}#{function_name}`: only free functions are supported").into());
+        if !matches!(
+            function.kind,
+            FunctionKind::Freestanding | FunctionKind::AsyncFreestanding
+        ) {
+            return Err(
+                format!("`{qualified}#{function_name}`: only free functions are supported")
+                    .into(),
+            );
         }
 
         let path = format!("{qualified}#{function_name}");
@@ -149,10 +229,20 @@ fn interface(resolve: &Resolve, id: InterfaceId, ids: &mut HashMap<u32, String>)
         let doc = docs(&function.docs, "    ");
 
         let (mut owned, mut borrowed, mut names) = (Vec::new(), Vec::new(), Vec::new());
+
         for param in &function.params {
             let param_name = ident(&param.name);
-            owned.push(format!("{param_name}: {}", rust_type(resolve, param.ty)?));
-            borrowed.push(format!("{param_name}: {}", borrowed_type(resolve, param.ty)?));
+
+            owned.push(format!(
+                "{param_name}: {}",
+                rust_type(resolve, param.ty)?
+            ));
+
+            borrowed.push(format!(
+                "{param_name}: {}",
+                borrowed_type(resolve, param.ty)?
+            ));
+
             names.push(param_name);
         }
 
@@ -160,18 +250,34 @@ fn interface(resolve: &Resolve, id: InterfaceId, ids: &mut HashMap<u32, String>)
             [one] => format!("({one},)"),
             _ => format!("({})", items.join(", ")),
         };
-        let (self_owned, self_borrowed) = (
-            owned.iter().map(|p| format!(", {p}")).collect::<String>(),
-            borrowed.iter().map(|p| format!(", {p}")).collect::<String>(),
-        );
+
+        let self_owned = owned
+            .iter()
+            .map(|p| format!(", {p}"))
+            .collect::<String>();
+
+        let self_borrowed = borrowed
+            .iter()
+            .map(|p| format!(", {p}"))
+            .collect::<String>();
+
         let args = tuple(&names);
 
-        writeln!(constants, "    pub const {constant}: u32 = {call_id:#010x};")?;
-        writeln!(methods, "{doc}    fn {method}(&self{self_owned}) -> impl Future<Output = Result<{ok}, String>>;\n")?;
+        writeln!(
+            constants,
+            "    pub const {constant}: u32 = {call_id:#010x};"
+        )?;
+
+        writeln!(
+            methods,
+            "{doc}    fn {method}(&self{self_owned}) -> impl Future<Output = Result<{ok}, String>>;\n"
+        )?;
+
         writeln!(
             clients,
             "{doc}    pub async fn {method}<T: Transport>(transport: &T{self_borrowed}) -> Result<{ok}, String> {{\n        call(transport, {constant}, {args}).await\n    }}\n"
         )?;
+
         writeln!(
             arms,
             "            {constant} => {{\n                let {args} = args(&mut decoder)?;\n                reply(&handler.{method}({}).await)\n            }}",
@@ -187,25 +293,62 @@ fn interface(resolve: &Resolve, id: InterfaceId, ids: &mut HashMap<u32, String>)
 }
 
 fn fallible(resolve: &Resolve, result: Option<Type>) -> Result<String, String> {
-    let Some(Type::Id(id)) = result.map(|ty| unalias(resolve, ty)) else {
+    let Some(result) = result else {
         return Err("must return `result<_, string>`".into());
     };
 
-    match &resolve.types[id].kind {
-        TypeDefKind::Result(result) if result.err.map(|ty| unalias(resolve, ty)) == Some(Type::String) => result
-            .ok
-            .map_or_else(|| Ok("()".to_owned()), |ty| rust_type(resolve, ty).map_err(|e| e.to_string())),
+    let Type::Id(id) = unalias(resolve, result).map_err(|e| e.to_string())? else {
+        return Err("must return `result<_, string>`".into());
+    };
+
+    let def = resolve
+        .types
+        .get(id)
+        .ok_or_else(|| "invalid WIT result type reference".to_owned())?;
+
+    match &def.kind {
+        TypeDefKind::Result(result) => {
+            let error = result
+                .err
+                .map(|ty| unalias(resolve, ty))
+                .transpose()
+                .map_err(|e| e.to_string())?;
+
+            if error != Some(Type::String) {
+                return Err("must return `result<_, string>`".into());
+            }
+
+            result.ok.map_or_else(
+                || Ok("()".to_owned()),
+                |ty| rust_type(resolve, ty).map_err(|e| e.to_string()),
+            )
+        }
+
         _ => Err("must return `result<_, string>`".into()),
     }
 }
 
-fn unalias(resolve: &Resolve, ty: Type) -> Type {
-    match ty {
-        Type::Id(id) => match resolve.types[id].kind {
-            TypeDefKind::Type(inner) => unalias(resolve, inner),
-            _ => ty,
-        },
-        _ => ty,
+fn unalias(resolve: &Resolve, mut ty: Type) -> Res<Type> {
+    let mut seen = HashSet::new();
+
+    loop {
+        let Type::Id(id) = ty else {
+            return Ok(ty);
+        };
+
+        if !seen.insert(id) {
+            return Err("cyclic WIT type alias".into());
+        }
+
+        let def = resolve
+            .types
+            .get(id)
+            .ok_or("invalid WIT type reference")?;
+
+        match &def.kind {
+            TypeDefKind::Type(inner) => ty = *inner,
+            _ => return Ok(ty),
+        }
     }
 }
 
@@ -228,42 +371,86 @@ fn rust_type(resolve: &Resolve, ty: Type) -> Res<String> {
         Type::ErrorContext => return Err("unsupported WIT type `error-context`".into()),
     };
 
-    let def = &resolve.types[id];
+    let def = resolve
+        .types
+        .get(id)
+        .ok_or("invalid WIT type reference")?;
+
     let mut inner = |ty| rust_type(resolve, ty);
 
     Ok(match &def.kind {
         TypeDefKind::Record(_) | TypeDefKind::Variant(_) | TypeDefKind::Enum(_) => {
             camel(def.name.as_deref().ok_or("unnamed WIT type")?)
         }
+
         TypeDefKind::Type(ty) => inner(*ty)?,
-        TypeDefKind::List(ty) => format!("Vec<{}>", inner(*ty)?),
-        TypeDefKind::Option(ty) => format!("Option<{}>", inner(*ty)?),
+
+        TypeDefKind::List(ty) => {
+            format!("Vec<{}>", inner(*ty)?)
+        }
+
+        TypeDefKind::Option(ty) => {
+            format!("Option<{}>", inner(*ty)?)
+        }
+
         TypeDefKind::Map(key, value) => {
-            format!("std::collections::BTreeMap<{}, {}>", inner(*key)?, inner(*value)?)
+            format!(
+                "std::collections::BTreeMap<{}, {}>",
+                inner(*key)?,
+                inner(*value)?
+            )
         }
+
         TypeDefKind::Tuple(tuple) => {
-            let types = tuple.types.iter().map(|ty| inner(*ty)).collect::<Res<Vec<_>>>()?;
-            format!("({}{})", types.join(", "), if types.len() == 1 { "," } else { "" })
+            let types = tuple
+                .types
+                .iter()
+                .map(|ty| inner(*ty))
+                .collect::<Res<Vec<_>>>()?;
+
+            format!(
+                "({}{})",
+                types.join(", "),
+                if types.len() == 1 { "," } else { "" }
+            )
         }
+
         TypeDefKind::Result(result) => {
-            let mut side = |ty: Option<Type>| ty.map_or_else(|| Ok("()".to_owned()), &mut inner);
+            let mut side = |ty: Option<Type>| {
+                ty.map_or_else(|| Ok("()".to_owned()), &mut inner)
+            };
+
             format!("Result<{}, {}>", side(result.ok)?, side(result.err)?)
         }
+
         other => return Err(format!("unsupported WIT type `{other:?}`").into()),
     })
 }
 
 fn borrowed_type(resolve: &Resolve, ty: Type) -> Res<String> {
-    let ty = unalias(resolve, ty);
+    let ty = unalias(resolve, ty)?;
     let owned = rust_type(resolve, ty)?;
 
     Ok(match ty {
         Type::String => "&str".to_owned(),
-        Type::Id(id) => match &resolve.types[id].kind {
-            TypeDefKind::List(item) => format!("&[{}]", rust_type(resolve, *item)?),
-            TypeDefKind::Enum(_) => owned,
-            _ => format!("&{owned}"),
-        },
+
+        Type::Id(id) => {
+            let def = resolve
+                .types
+                .get(id)
+                .ok_or("invalid WIT type reference")?;
+
+            match &def.kind {
+                TypeDefKind::List(item) => {
+                    format!("&[{}]", rust_type(resolve, *item)?)
+                }
+
+                TypeDefKind::Enum(_) => owned,
+
+                _ => format!("&{owned}"),
+            }
+        }
+
         _ => owned,
     })
 }
@@ -297,7 +484,11 @@ fn ident(name: &str) -> String {
 
     let name = name.replace('-', "_");
 
-    if KEYWORDS.contains(&name.as_str()) { format!("r#{name}") } else { name }
+    if KEYWORDS.contains(&name.as_str()) {
+        format!("r#{name}")
+    } else {
+        name
+    }
 }
 
 fn constant(name: &str) -> String {

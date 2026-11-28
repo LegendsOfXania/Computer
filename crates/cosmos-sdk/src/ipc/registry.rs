@@ -29,9 +29,13 @@ static TASKS: LazyLock<Mutex<IndexMap<String, AbortHandle>>> = LazyLock::new(Mut
 fn add<T: RegisteredEntry>(execute: Option<Execute>) {
     let definition = T::definition();
 
-    REGISTRY
-        .lock()
-        .insert(definition.kind.clone(), EntrySpec { definition, execute });
+    REGISTRY.lock().insert(
+        definition.kind.clone(),
+        EntrySpec {
+            definition,
+            execute,
+        },
+    );
 }
 
 pub fn register<T: RegisteredEntry>() {

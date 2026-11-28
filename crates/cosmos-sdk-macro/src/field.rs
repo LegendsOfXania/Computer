@@ -17,6 +17,8 @@ pub(super) fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
     let defines = members.iter().map(common::define);
     let reads = members.iter().map(common::read);
     let names = members.iter().map(|member| &member.ident);
+    let keys = members.iter().map(|member| &member.key);
+    let member_idents = members.iter().map(|member| &member.ident);
 
     Ok(quote! {
         impl #impl_generics ::cosmos_sdk::Field for #ident #type_generics #where_clause {
@@ -36,6 +38,14 @@ pub(super) fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
                 let node = ::cosmos_sdk::__private::expect_struct(node)?;
 
                 ::std::result::Result::Ok(Self { #(#names: #reads),* })
+            }
+
+            fn write(&self, out: &mut ::std::vec::Vec<::cosmos_sdk::Value>) {
+                out.push(::cosmos_sdk::Value::Struct(::std::vec![
+                    #(::std::string::String::from(#keys)),*
+                ]));
+
+                #(::cosmos_sdk::Field::write(&self.#member_idents, out);)*
             }
         }
     })

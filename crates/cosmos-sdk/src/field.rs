@@ -14,6 +14,8 @@ pub trait Field: Sized {
     fn definition(name: &str, flags: &[(&str, &str)], out: &mut Vec<ModelField>);
 
     fn read(node: Option<Node<'_>>) -> Result<Self, String>;
+
+    fn write(&self, out: &mut Vec<Value>);
 }
 
 #[doc(hidden)]
@@ -57,7 +59,7 @@ fn present(node: Option<Node<'_>>) -> Result<Node<'_>, String> {
 }
 
 macro_rules! scalar {
-    ($($ty:ty => $kind:ident, $read:expr;)+) => {
+    ($($ty:ty => $kind:ident, $read:expr, $write:expr;)+) => {
         $(
             impl Field for $ty {
                 fn definition(
@@ -70,6 +72,12 @@ macro_rules! scalar {
 
                 fn read(node: Option<Node<'_>>) -> Result<Self, String> {
                     $read(present(node)?)
+                }
+
+                fn write(&self, out: &mut Vec<Value>) {
+                    let write: fn(&Self) -> Value = $write;
+
+                    out.push(write(self));
                 }
             }
         )+
@@ -85,23 +93,23 @@ where
 }
 
 scalar! {
-    i8      => Int, read_int;
-    i16     => Int, read_int;
-    i32     => Int, read_int;
-    i64     => Int, read_int;
-    u8      => Int, read_int;
-    u16     => Int, read_int;
-    u32     => Int, read_int;
+    i8      => Int, read_int, |value| Value::Int(i64::from(*value));
+    i16     => Int, read_int, |value| Value::Int(i64::from(*value));
+    i32     => Int, read_int, |value| Value::Int(i64::from(*value));
+    i64     => Int, read_int, |value| Value::Int(*value);
+    u8      => Int, read_int, |value| Value::Int(i64::from(*value));
+    u16     => Int, read_int, |value| Value::Int(i64::from(*value));
+    u32     => Int, read_int, |value| Value::Int(i64::from(*value));
 
-    f64     => Float, f64::try_from;
+    f64     => Float, f64::try_from, |value| Value::Float(*value);
     f32     => Float, |node| {
         #[allow(clippy::cast_possible_truncation)]
         f64::try_from(node).map(|value| value as f32)
-    };
+    }, |value| Value::Float(f64::from(*value));
 
-    bool    => Bool, bool::try_from;
-    String  => String, String::try_from;
-    EntryId => Reference, EntryId::try_from;
+    bool    => Bool, bool::try_from, |value| Value::Bool(*value);
+    String  => String, String::try_from, |value| Value::String(value.clone());
+    EntryId => Reference, EntryId::try_from, |value| Value::from(*value);
 }
 
 impl<T: Field> Field for Option<T> {
@@ -120,11 +128,22 @@ impl<T: Field> Field for Option<T> {
             _ => Ok(None),
         }
     }
+
+    fn write(&self, out: &mut Vec<Value>) {
+        match self {
+            Some(value) => value.write(out),
+            None => out.push(Value::Null),
+        }
+    }
 }
 
 fn list_definition<T: Field>(name: &str, flags: &[(&str, &str)], out: &mut Vec<ModelField>) {
     leaf(name, flags, FieldKind::List, out);
     T::definition("", &[], out);
+}
+
+fn count(len: usize) -> u32 {
+    u32::try_from(len).unwrap_or(u32::MAX)
 }
 
 fn list_read<T: Field, C: FromIterator<T>>(node: Option<Node<'_>>) -> Result<C, String> {
@@ -150,6 +169,14 @@ macro_rules! list_field {
             fn read(node: Option<Node<'_>>) -> Result<Self, String> {
                 list_read(node)
             }
+
+            fn write(&self, out: &mut Vec<Value>) {
+                out.push(Value::List(count(self.len())));
+
+                for item in self {
+                    item.write(out);
+                }
+            }
         }
     };
 }
@@ -173,6 +200,15 @@ impl<K: Field + Eq + Hash, V: Field> Field for HashMap<K, V> {
                 .map(|(key, value)| Ok((K::read(Some(key))?, V::read(Some(value))?)))
                 .collect(),
             _ => Err("expected map".into()),
+        }
+    }
+
+    fn write(&self, out: &mut Vec<Value>) {
+        out.push(Value::Map(count(self.len())));
+
+        for (key, value) in self {
+            key.write(out);
+            value.write(out);
         }
     }
 }

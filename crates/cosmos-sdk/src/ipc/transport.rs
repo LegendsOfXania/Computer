@@ -1,4 +1,4 @@
-use std::{pin::Pin, sync::Arc};
+use std::{fmt::Display, pin::Pin, sync::Arc};
 
 use arc_swap::ArcSwapOption;
 use computer_model::{
@@ -7,10 +7,10 @@ use computer_model::{
 };
 
 use super::registry;
+use crate::RegisteredEntry;
 
-type Link = Box<
-    dyn Fn(Vec<u8>) -> Pin<Box<dyn Future<Output = Result<Vec<u8>, String>>>> + Send + Sync,
->;
+type Link =
+    Box<dyn Fn(Vec<u8>) -> Pin<Box<dyn Future<Output = Result<Vec<u8>, String>>>> + Send + Sync>;
 
 static LINK: ArcSwapOption<Link> = ArcSwapOption::const_empty();
 
@@ -19,7 +19,9 @@ where
     F: Fn(Vec<u8>) -> R + Send + Sync + 'static,
     R: Future<Output = Result<Vec<u8>, String>> + 'static,
 {
-    LINK.store(Some(Arc::new(Box::new(move |request| Box::pin(send(request))))));
+    LINK.store(Some(Arc::new(Box::new(move |request| {
+        Box::pin(send(request))
+    }))));
 }
 
 struct Computer;
@@ -44,6 +46,14 @@ pub async fn unload() -> Result<(), String> {
     engine::unload(&Computer).await
 }
 
-pub async fn fire_event(fire: &Fire) -> Result<bool, String> {
-    engine::fire_event(&Computer, fire).await
+pub async fn fire<E: RegisteredEntry>(player: impl Display, entry: &E) -> Result<bool, String> {
+    engine::fire_event(
+        &Computer,
+        &Fire {
+            player: player.to_string(),
+            kind: E::KIND.to_owned(),
+            values: entry.values(),
+        },
+    )
+    .await
 }

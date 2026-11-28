@@ -21,7 +21,7 @@ pub mod __private {
 pub mod prelude {
     pub use crate::id::EntryId;
     pub use crate::ipc::{
-        connect, fire_event, handle, is_active, load, register, register_triggerable, unload,
+        connect, fire, handle, is_active, load, register, register_triggerable, unload,
     };
     pub use crate::primitives::{
         event::{CancelableEventEntry, EventEntry},

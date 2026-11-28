@@ -24,7 +24,11 @@ impl extension::Handler for Runtime {
     }
 
     async fn trigger_entry(&self, trigger: Trigger) -> Result<(), String> {
-        let Trigger { entry, interaction, task } = trigger;
+        let Trigger {
+            entry,
+            interaction,
+            task,
+        } = trigger;
 
         registry::run_task(task, entry, interaction).await
     }

@@ -17,7 +17,7 @@ pub(super) fn attribute(args: TokenStream, input: TokenStream) -> syn::Result<To
 
     input
         .attrs
-        .push(parse_quote!(#[derive(::cosmos_sdk::Entry)]));
+        .push(parse_quote!(#[derive(::cosmos_sdk::Entry, ::std::default::Default)]));
 
     if !args.is_empty() {
         input.attrs.push(parse_quote!(#[entry_meta(#args)]));
@@ -38,6 +38,7 @@ pub(super) fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
     let bases = members.iter().filter(|m| m.base).map(|m| &m.ty);
     let defines = members.iter().map(common::define);
     let reads = members.iter().map(common::read);
+    let writes = members.iter().map(common::write);
     let names = members.iter().map(|member| &member.ident);
     let registered = registration(&args, ident, &generics);
 
@@ -71,6 +72,15 @@ pub(super) fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
                 node: ::cosmos_sdk::Node<'_>,
             ) -> ::std::result::Result<Self, ::std::string::String> {
                 ::std::result::Result::Ok(Self { #(#names: #reads),* })
+            }
+
+            #[allow(unused_variables)]
+            fn write(
+                &self,
+                names: &mut ::std::vec::Vec<::std::string::String>,
+                values: &mut ::std::vec::Vec<::cosmos_sdk::Value>,
+            ) {
+                #(#writes)*
             }
         }
 

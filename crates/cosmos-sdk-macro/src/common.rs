@@ -130,6 +130,21 @@ pub fn read(member: &Member) -> TokenStream {
     }
 }
 
+pub fn write(member: &Member) -> TokenStream {
+    let Member {
+        key, ident, base, ..
+    } = member;
+
+    if *base {
+        return quote!(::cosmos_sdk::Entry::write(&self.#ident, names, values););
+    }
+
+    quote! {
+        names.push(::std::string::String::from(#key));
+        ::cosmos_sdk::Field::write(&self.#ident, values);
+    }
+}
+
 fn parse_flags(attr: &Attribute) -> syn::Result<Vec<(LitStr, LitStr)>> {
     attr.parse_args_with(Punctuated::<ExprTuple, Token![,]>::parse_terminated)?
         .iter()

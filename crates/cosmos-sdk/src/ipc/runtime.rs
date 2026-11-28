@@ -2,6 +2,8 @@ use computer_model::{EntryDefinition, Trigger, ipc::extension};
 
 use super::registry;
 
+const COMPUTER: &str = env!("CARGO_PKG_NAME");
+
 pub(super) struct Runtime;
 
 impl extension::Handler for Runtime {
@@ -30,4 +32,14 @@ impl extension::Handler for Runtime {
     async fn cancel(&self, task: String) -> Result<(), String> {
         registry::cancel_task(&task)
     }
+}
+
+pub async fn handle(sender: impl AsRef<str>, message: impl AsRef<[u8]>) -> Result<Vec<u8>, String> {
+    let sender = sender.as_ref();
+
+    if sender != COMPUTER {
+        return Err(format!("`{sender}` is not Computer."));
+    }
+
+    extension::serve(&Runtime, message.as_ref()).await
 }

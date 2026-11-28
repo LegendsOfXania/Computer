@@ -7,7 +7,6 @@ authors.workspace = true
 
 [dependencies]
 indexmap.workspace = true
-wit-bindgen.workspace = true
 serde.workspace = true
 minicbor = { workspace = true, optional = true }
 postcard = { workspace = true, optional = true }

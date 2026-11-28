@@ -8,6 +8,10 @@ authors.workspace = true
 [dependencies]
 computer-model = { workspace = true, features = ["extension"] }
 cosmos-sdk-macro.workspace = true
+arc-swap.workspace = true
+futures-util.workspace = true
+indexmap.workspace = true
+parking_lot.workspace = true
 
 [lints]
 workspace = true

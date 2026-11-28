@@ -59,7 +59,6 @@ futures-util = "0.3.34"
 futures-channel = "0.3.34"
 
 frizbee = { version = "0.13.0", default-features = false }
-wit-bindgen = "0.63.0"
 wit-parser = "0.263.0"
 
 minicbor = { version = "2.3.1", default-features = false, features = ["alloc", "derive"] }

@@ -2,15 +2,19 @@ extern crate self as cosmos_sdk;
 
 pub mod entry;
 pub mod field;
+pub mod ipc;
 pub mod primitives;
 
 pub use computer_model;
-pub use computer_model::{EntryDefinition, FieldKind, FieldNode, Interaction, Node, Value, id};
+pub use computer_model::{
+    EntryDefinition, FieldKind, FieldNode, Fire, Interaction, Node, Value, id,
+};
 
 pub use cosmos_sdk_macro::{Entry, Field, entry, tags};
 
 pub use entry::{Entry, RegisteredEntry, Taggable};
 pub use field::Field;
+pub use ipc::{is_active, register, register_triggerable};
 
 #[doc(hidden)]
 pub mod __private {

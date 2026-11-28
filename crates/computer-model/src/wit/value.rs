@@ -2,6 +2,7 @@ use crate::id::EntryId;
 
 use super::{Node, Value};
 
+#[allow(clippy::derivable_impls)]
 impl Default for Value {
     fn default() -> Self {
         Self::Null
@@ -55,10 +56,10 @@ impl<'a> Node<'a> {
     fn has_same_fields(&self, names: &[String], other: &Self, other_names: &[String]) -> bool {
         names.len() == other_names.len()
             && names.iter().zip(self.children()).all(|(name, node)| {
-                other
-                    .child(other_names, name)
-                    .is_some_and(|counterpart| node == counterpart)
-            })
+            other
+                .child(other_names, name)
+                .is_some_and(|counterpart| node == counterpart)
+        })
     }
 }
 

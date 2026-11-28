@@ -5,7 +5,9 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::PathBuf;
 
-use wit_parser::{Docs, FunctionKind, InterfaceId, Resolve, Type, TypeDefKind, WorldId, WorldItem};
+use wit_parser::{
+    Docs, FunctionKind, InterfaceId, Resolve, Type, TypeDefKind, TypeOwner, WorldId, WorldItem,
+};
 
 type Res<T> = Result<T, Box<dyn Error>>;
 
@@ -36,6 +38,12 @@ fn types(resolve: &Resolve, cbor: bool) -> Res<String> {
         let (Some(name), false) = (&def.name, matches!(def.kind, TypeDefKind::Type(_))) else {
             continue;
         };
+        let ipc_only = matches!(def.owner, TypeOwner::Interface(id) if !resolve.interfaces[id].functions.is_empty());
+
+        if ipc_only && !cbor {
+            continue;
+        }
+
         let name = camel(name);
 
         if seen.insert(name.clone(), ()).is_some() {
@@ -114,6 +122,10 @@ fn interface(resolve: &Resolve, id: InterfaceId, ids: &mut HashMap<u32, String>)
     let name = interface.name.as_deref().ok_or("unnamed WIT interface")?;
     let qualified = resolve.id_of(id).ok_or("WIT interface has no qualified name")?;
 
+    if interface.functions.is_empty() {
+        return Ok(String::new());
+    }
+
     let (mut methods, mut clients, mut arms, mut constants) =
         (String::new(), String::new(), String::new(), String::new());
 
@@ -167,10 +179,8 @@ fn interface(resolve: &Resolve, id: InterfaceId, ids: &mut HashMap<u32, String>)
         )?;
     }
 
-    let trait_name = camel(name);
-
     Ok(format!(
-        "{}pub mod {module} {{\n    #[allow(unused_imports)]\n    use crate::wit::*;\n    use super::{{Transport, args, call, open, reply}};\n\n{constants}\n    /// Implemented by the side that serves `{qualified}`; the other side calls it with the functions below.\n    pub trait {trait_name} {{\n{methods}    }}\n\n{clients}    /// Decodes a request, runs the matching handler method and encodes its response.\n    pub async fn serve<H: {trait_name}>(handler: &H, request: &[u8]) -> Result<Vec<u8>, String> {{\n        let mut decoder = minicbor::Decoder::new(request);\n\n        match open(&mut decoder)? {{\n{arms}            id => Err(format!(\"unknown function {{id:#010x}} in `{qualified}`\")),\n        }}\n    }}\n}}\n\n",
+        "{}pub mod {module} {{\n    #[allow(unused_imports)]\n    use crate::wit::*;\n    use super::{{Transport, args, call, open, reply}};\n\n{constants}\n    /// Implemented by the side that serves `{qualified}`.\n    pub trait Handler {{\n{methods}    }}\n\n{clients}    /// Decodes a request, runs the matching handler method and encodes its response.\n    pub async fn serve<H: Handler>(handler: &H, request: &[u8]) -> Result<Vec<u8>, String> {{\n        let mut decoder = minicbor::Decoder::new(request);\n\n        match open(&mut decoder)? {{\n{arms}            id => Err(format!(\"unknown function {{id:#010x}} in `{qualified}`\")),\n        }}\n    }}\n}}\n\n",
         docs(&interface.docs, ""),
         module = ident(name),
     ))

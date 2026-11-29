@@ -2,7 +2,7 @@ use computer_model::{EntryDefinition, Trigger, ipc::extension};
 
 use super::registry;
 
-const COMPUTER: &str = env!("CARGO_PKG_NAME");
+const COMPUTER: &str = "computer";
 
 pub(super) struct Runtime;
 

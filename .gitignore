@@ -28,4 +28,4 @@ target/
 Cargo.lock
 
 # mdBook
-documentation/book/
+docs/book/

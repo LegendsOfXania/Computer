@@ -1,6 +1,6 @@
 use proc_macro2::TokenStream;
 use quote::quote;
-use syn::DeriveInput;
+use syn::{DeriveInput, parse_quote};
 
 use crate::common;
 
@@ -13,12 +13,25 @@ pub(super) fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
     let generics = common::bounded(&input.generics, &members);
     let (impl_generics, type_generics, where_clause) = generics.split_for_impl();
 
+    let mut defaults = input.generics.clone();
+
+    for member in &members {
+        let ty = &member.ty;
+        defaults
+            .make_where_clause()
+            .predicates
+            .push(parse_quote!(#ty: ::std::default::Default));
+    }
+
+    let (default_generics, _, default_where) = defaults.split_for_impl();
+
     let ident = &input.ident;
     let defines = members.iter().map(common::define);
     let reads = members.iter().map(common::read);
     let names = members.iter().map(|member| &member.ident);
     let keys = members.iter().map(|member| &member.key);
     let member_idents = members.iter().map(|member| &member.ident);
+    let default_names = members.iter().map(|member| &member.ident);
 
     Ok(quote! {
         impl #impl_generics ::cosmos_sdk::Field for #ident #type_generics #where_clause {
@@ -46,6 +59,12 @@ pub(super) fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
                 ]));
 
                 #(::cosmos_sdk::Field::write(&self.#member_idents, out);)*
+            }
+        }
+
+        impl #default_generics ::std::default::Default for #ident #type_generics #default_where {
+            fn default() -> Self {
+                Self { #(#default_names: ::std::default::Default::default()),* }
             }
         }
     })

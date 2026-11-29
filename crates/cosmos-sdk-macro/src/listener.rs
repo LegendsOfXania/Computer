@@ -63,10 +63,13 @@ pub(super) fn expand(args: TokenStream, input: TokenStream) -> syn::Result<Token
         ReturnType::Default => None,
         ReturnType::Type(..) => Some(quote! {
             if let ::std::result::Result::Err(error) = result {
-                ::cosmos_sdk::__private::tracing::error!(
-                    "entry listener `{}` failed: {}",
-                    ::std::stringify!(#name),
-                    error,
+                ::pumpkin_plugin_api::logging::log(
+                    ::pumpkin_plugin_api::logging::LogLevel::Error,
+                    &::std::format!(
+                        "entry listener `{}` failed: {}",
+                        ::std::stringify!(#name),
+                        error,
+                    ),
                 );
             }
         }),
@@ -107,7 +110,7 @@ pub(super) fn expand(args: TokenStream, input: TokenStream) -> syn::Result<Token
             }
 
             ::cosmos_sdk::__private::inventory::submit! {
-                ::cosmos_sdk::listener::Listener(|context| {
+                ::cosmos_sdk::__private::Listener(|context| {
                     let context = context
                         .downcast_ref::<::pumpkin_plugin_api::Context>()
                         .ok_or_else(|| ::std::string::String::from("not a Pumpkin context"))?;

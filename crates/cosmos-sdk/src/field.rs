@@ -1,4 +1,5 @@
 use std::{
+    cmp::Ordering,
     collections::{HashMap, HashSet},
     hash::Hash,
 };
@@ -155,8 +156,80 @@ fn list_read<T: Field, C: FromIterator<T>>(node: Option<Node<'_>>) -> Result<C, 
     }
 }
 
+fn write_list<'a, T: Field + 'a>(
+    len: usize,
+    items: impl Iterator<Item = &'a T>,
+    out: &mut Vec<Value>,
+) {
+    out.push(Value::List(count(len)));
+
+    for item in items {
+        item.write(out);
+    }
+}
+
+fn write_sorted<'a, T: Field + 'a>(
+    len: usize,
+    items: impl Iterator<Item = &'a T>,
+    out: &mut Vec<Value>,
+) {
+    let mut chunks: Vec<_> = items.map(chunk).collect();
+    chunks.sort_by(|left, right| compare_all(left, right));
+
+    out.push(Value::List(count(len)));
+    out.extend(chunks.into_iter().flatten());
+}
+
+fn chunk<T: Field>(item: &T) -> Vec<Value> {
+    let mut values = Vec::new();
+    item.write(&mut values);
+
+    values
+}
+
+fn rank(value: &Value) -> u8 {
+    match value {
+        Value::Null => 0,
+        Value::Bool(_) => 1,
+        Value::Int(_) => 2,
+        Value::Float(_) => 3,
+        Value::String(_) => 4,
+        Value::Reference(_) => 5,
+        Value::Enum(_) => 6,
+        Value::List(_) => 7,
+        Value::Map(_) => 8,
+        Value::Struct(_) => 9,
+        Value::Variant(_) => 10,
+    }
+}
+
+fn compare(left: &Value, right: &Value) -> Ordering {
+    match (left, right) {
+        (Value::Bool(left), Value::Bool(right)) => left.cmp(right),
+        (Value::Int(left), Value::Int(right)) => left.cmp(right),
+        (Value::Float(left), Value::Float(right)) => left.total_cmp(right),
+        (Value::String(left), Value::String(right))
+        | (Value::Reference(left), Value::Reference(right))
+        | (Value::Enum(left), Value::Enum(right)) => left.cmp(right),
+        (Value::List(left), Value::List(right)) | (Value::Map(left), Value::Map(right)) => {
+            left.cmp(right)
+        }
+        (Value::Struct(left), Value::Struct(right)) => left.cmp(right),
+        (Value::Variant(left), Value::Variant(right)) => left.cmp(right),
+        _ => rank(left).cmp(&rank(right)),
+    }
+}
+
+fn compare_all(left: &[Value], right: &[Value]) -> Ordering {
+    left.iter()
+        .zip(right)
+        .map(|(left, right)| compare(left, right))
+        .find(|ordering| ordering.is_ne())
+        .unwrap_or_else(|| left.len().cmp(&right.len()))
+}
+
 macro_rules! list_field {
-    ($collection:ident $(, $bound:path)*) => {
+    ($collection:ident, $write:ident $(, $bound:path)*) => {
         impl<T: Field $(+ $bound)*> Field for $collection<T> {
             fn definition(
                 name: &str,
@@ -171,18 +244,14 @@ macro_rules! list_field {
             }
 
             fn write(&self, out: &mut Vec<Value>) {
-                out.push(Value::List(count(self.len())));
-
-                for item in self {
-                    item.write(out);
-                }
+                $write(self.len(), self.iter(), out);
             }
         }
     };
 }
 
-list_field!(Vec);
-list_field!(HashSet, Eq, Hash);
+list_field!(Vec, write_list);
+list_field!(HashSet, write_sorted, Eq, Hash);
 
 impl<K: Field + Eq + Hash, V: Field> Field for HashMap<K, V> {
     fn definition(name: &str, flags: &[(&str, &str)], out: &mut Vec<ModelField>) {
@@ -204,11 +273,17 @@ impl<K: Field + Eq + Hash, V: Field> Field for HashMap<K, V> {
     }
 
     fn write(&self, out: &mut Vec<Value>) {
+        let mut pairs: Vec<_> = self
+            .iter()
+            .map(|(key, value)| (chunk(key), chunk(value)))
+            .collect();
+        pairs.sort_by(|(left, _), (right, _)| compare_all(left, right));
+
         out.push(Value::Map(count(self.len())));
 
-        for (key, value) in self {
-            key.write(out);
-            value.write(out);
+        for (key, value) in pairs {
+            out.extend(key);
+            out.extend(value);
         }
     }
 }

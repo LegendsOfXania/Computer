@@ -10,45 +10,83 @@ use futures_util::future::{AbortHandle, abortable};
 use indexmap::{IndexMap, IndexSet};
 use parking_lot::Mutex;
 
-use crate::{RegisteredEntry, primitives::trigger::Triggerable};
-
 type BoxFuture<T> = Pin<Box<dyn Future<Output = T> + Send>>;
-type Execute = fn(ModelEntry, Interaction) -> BoxFuture<Result<(), String>>;
+pub type Execute = fn(ModelEntry, Interaction) -> BoxFuture<Result<(), String>>;
+type Entries = IndexMap<&'static str, &'static Registration>;
 
-struct EntrySpec {
-    definition: EntryDefinition,
-    execute: Option<Execute>,
+pub struct Registration {
+    pub kind: &'static str,
+    pub definition: fn() -> EntryDefinition,
 }
 
-type Registry = IndexMap<String, EntrySpec>;
+pub struct Capability(pub fn(&mut Capabilities));
 
-static REGISTRY: LazyLock<Mutex<Registry>> = LazyLock::new(Mutex::default);
+#[derive(Default)]
+pub struct Capabilities {
+    pub executors: IndexMap<&'static str, Execute>,
+}
+
+inventory::collect!(Registration);
+inventory::collect!(Capability);
+
+static ENTRIES: LazyLock<Result<Entries, String>> =
+    LazyLock::new(|| index(inventory::iter::<Registration>));
+
+static CAPABILITIES: LazyLock<Capabilities> = LazyLock::new(|| {
+    let mut capabilities = Capabilities::default();
+
+    for Capability(install) in inventory::iter::<Capability> {
+        install(&mut capabilities);
+    }
+
+    capabilities
+});
+
 static ACTIVE: LazyLock<ArcSwap<IndexSet<String>>> = LazyLock::new(ArcSwap::default);
 static TASKS: LazyLock<Mutex<IndexMap<String, AbortHandle>>> = LazyLock::new(Mutex::default);
 
-fn add<T: RegisteredEntry>(execute: Option<Execute>) {
-    let definition = T::definition();
+fn index(
+    registrations: impl IntoIterator<Item = &'static Registration>,
+) -> Result<Entries, String> {
+    let mut entries = Entries::new();
 
-    REGISTRY.lock().insert(
-        definition.kind.clone(),
-        EntrySpec {
-            definition,
-            execute,
-        },
-    );
+    for registration in registrations {
+        if entries.insert(registration.kind, registration).is_some() {
+            return Err(format!(
+                "entry kind `{}` is registered twice",
+                registration.kind
+            ));
+        }
+    }
+
+    Ok(entries)
 }
 
-pub fn register<T: RegisteredEntry>() {
-    add::<T>(None);
+fn entries() -> Result<&'static Entries, String> {
+    ENTRIES.as_ref().map_err(Clone::clone)
 }
 
-pub fn register_triggerable<T: Triggerable + Send + 'static>() {
-    add::<T>(Some(|entry, interaction| {
-        Box::pin(async move {
-            let entry = T::read(entry.root())?;
-            entry.execute(interaction).await
-        })
-    }));
+pub(super) fn validate() -> Result<(), String> {
+    entries().map(|_| ())
+}
+
+pub(super) fn definitions() -> Result<Vec<EntryDefinition>, String> {
+    Ok(entries()?
+        .values()
+        .map(|registration| (registration.definition)())
+        .collect())
+}
+
+fn executor(kind: &str) -> Result<Execute, String> {
+    if !entries()?.contains_key(kind) {
+        return Err(format!("unknown entry kind `{kind}`"));
+    }
+
+    CAPABILITIES
+        .executors
+        .get(kind)
+        .copied()
+        .ok_or_else(|| format!("entry kind `{kind}` is not triggerable"))
 }
 
 #[must_use]
@@ -56,26 +94,8 @@ pub fn is_active(kind: &str) -> bool {
     ACTIVE.load().contains(kind)
 }
 
-pub(super) fn definitions() -> Vec<EntryDefinition> {
-    REGISTRY
-        .lock()
-        .values()
-        .map(|spec| spec.definition.clone())
-        .collect()
-}
-
 pub(super) fn set_active(kinds: Vec<String>) {
     ACTIVE.store(Arc::new(kinds.into_iter().collect()));
-}
-
-pub(super) fn lookup_executor(kind: &str) -> Result<Execute, String> {
-    let registry = REGISTRY.lock();
-    let spec = registry
-        .get(kind)
-        .ok_or_else(|| format!("unknown entry kind `{kind}`"))?;
-
-    spec.execute
-        .ok_or_else(|| format!("entry kind `{kind}` is not triggerable"))
 }
 
 pub(super) async fn run_task(
@@ -83,7 +103,7 @@ pub(super) async fn run_task(
     entry: ModelEntry,
     interaction: Interaction,
 ) -> Result<(), String> {
-    let execute = lookup_executor(&entry.kind)?;
+    let execute = executor(&entry.kind)?;
     let (execution, handle) = abortable(execute(entry, interaction));
 
     TASKS.lock().insert(task.clone(), handle);

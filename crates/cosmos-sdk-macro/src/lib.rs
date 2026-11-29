@@ -4,6 +4,7 @@ use syn::{DeriveInput, parse_macro_input};
 mod common;
 mod entry;
 mod field;
+mod listener;
 mod tags;
 
 #[proc_macro_attribute]
@@ -30,6 +31,13 @@ pub fn tags(args: TokenStream, input: TokenStream) -> TokenStream {
 #[proc_macro_derive(Field, attributes(flags))]
 pub fn derive_field(input: TokenStream) -> TokenStream {
     field::expand(parse_macro_input!(input as DeriveInput))
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
+#[proc_macro_attribute]
+pub fn entry_listener(args: TokenStream, input: TokenStream) -> TokenStream {
+    listener::expand(args.into(), input.into())
         .unwrap_or_else(syn::Error::into_compile_error)
         .into()
 }

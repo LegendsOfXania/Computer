@@ -33,6 +33,19 @@ pub(super) fn expand(args: TokenStream, input: TokenStream) -> syn::Result<Token
                     &[#tags]
                 }
             });
+
+            if !item.items.iter().any(
+                |item| matches!(item, syn::TraitItem::Fn(method) if method.sig.ident == "__cosmos_sdk_install"),
+            ) {
+                item.items.push(syn::parse_quote! {
+                    #[doc(hidden)]
+                    fn __cosmos_sdk_install(_: &mut ::cosmos_sdk::__private::Capabilities)
+                    where
+                        Self: Sized,
+                    {
+                    }
+                });
+            }
         }
 
         _ => {
@@ -61,4 +74,15 @@ pub(super) fn parse(args: TokenStream) -> syn::Result<Vec<TokenStream>> {
             )),
         })
         .collect()
+}
+
+pub(super) fn traits(args: TokenStream) -> syn::Result<Vec<syn::Path>> {
+    Ok(Punctuated::<Expr, Token![,]>::parse_terminated
+        .parse2(args)?
+        .into_iter()
+        .filter_map(|expr| match expr {
+            Expr::Path(path) => Some(path.path),
+            _ => None,
+        })
+        .collect())
 }

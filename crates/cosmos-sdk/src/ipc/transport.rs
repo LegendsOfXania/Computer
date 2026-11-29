@@ -10,7 +10,7 @@ use super::registry;
 use crate::RegisteredEntry;
 
 type Link =
-    Box<dyn Fn(Vec<u8>) -> Pin<Box<dyn Future<Output = Result<Vec<u8>, String>>>> + Send + Sync>;
+Box<dyn Fn(Vec<u8>) -> Pin<Box<dyn Future<Output = Result<Vec<u8>, String>>>> + Send + Sync>;
 
 static LINK: ArcSwapOption<Link> = ArcSwapOption::const_empty();
 
@@ -37,6 +37,8 @@ impl Transport for Computer {
 }
 
 pub async fn load() -> Result<(), String> {
+    registry::validate()?;
+
     engine::load(&Computer).await
 }
 
@@ -55,5 +57,5 @@ pub async fn fire<E: RegisteredEntry>(player: impl Display, entry: &E) -> Result
             values: entry.values(),
         },
     )
-    .await
+        .await
 }

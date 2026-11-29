@@ -8,7 +8,7 @@ pub(super) struct Runtime;
 
 impl extension::Handler for Runtime {
     async fn register(&self) -> Result<Vec<EntryDefinition>, String> {
-        Ok(registry::definitions())
+        registry::definitions()
     }
 
     async fn unregister(&self) -> Result<(), String> {

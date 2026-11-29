@@ -28,8 +28,17 @@ pub(super) fn attribute(args: TokenStream, input: TokenStream) -> syn::Result<To
 
 pub(super) fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
     let args = parse_args(&input)?;
+
+    if args.kind.is_some() && !input.generics.params.is_empty() {
+        return Err(syn::Error::new_spanned(
+            &input.generics,
+            "a registered entry cannot be generic",
+        ));
+    }
+
     let members = common::members(&input, true, true)?;
     let own_tags = own_tags(&input)?;
+    let capabilities = capabilities(&input)?;
 
     let generics = common::bounded(&input.generics, &members);
     let (impl_generics, type_generics, where_clause) = generics.split_for_impl();
@@ -40,7 +49,7 @@ pub(super) fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
     let reads = members.iter().map(common::read);
     let writes = members.iter().map(common::write);
     let names = members.iter().map(|member| &member.ident);
-    let registered = registration(&args, ident, &generics);
+    let registered = registration(&args, ident, &generics, &capabilities);
 
     Ok(quote! {
         impl #impl_generics ::cosmos_sdk::Taggable for #ident #type_generics #where_clause {
@@ -112,7 +121,24 @@ fn own_tags(input: &DeriveInput) -> syn::Result<Vec<TokenStream>> {
     Ok(parts)
 }
 
-fn registration(args: &Args, ident: &syn::Ident, generics: &syn::Generics) -> TokenStream {
+fn capabilities(input: &DeriveInput) -> syn::Result<Vec<syn::Path>> {
+    let mut paths = Vec::new();
+
+    for attr in &input.attrs {
+        if attr.path().is_ident("tags_internal") {
+            paths.extend(tags::traits(attr.meta.require_list()?.tokens.clone())?);
+        }
+    }
+
+    Ok(paths)
+}
+
+fn registration(
+    args: &Args,
+    ident: &syn::Ident,
+    generics: &syn::Generics,
+    capabilities: &[syn::Path],
+) -> TokenStream {
     let Some(kind) = &args.kind else {
         return TokenStream::new();
     };
@@ -134,6 +160,21 @@ fn registration(args: &Args, ident: &syn::Ident, generics: &syn::Generics) -> To
             const COLOR: &'static str = #color;
             const VERSION: u32 = #version;
         }
+
+        ::cosmos_sdk::__private::inventory::submit! {
+            ::cosmos_sdk::__private::Registration {
+                kind: #kind,
+                definition: <#ident as ::cosmos_sdk::RegisteredEntry>::definition,
+            }
+        }
+
+        #(
+            ::cosmos_sdk::__private::inventory::submit! {
+                ::cosmos_sdk::__private::Capability(
+                    <#ident as #capabilities>::__cosmos_sdk_install,
+                )
+            }
+        )*
     }
 }
 

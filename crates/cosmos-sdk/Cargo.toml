@@ -11,7 +11,9 @@ cosmos-sdk-macro.workspace = true
 arc-swap.workspace = true
 futures-util.workspace = true
 indexmap.workspace = true
+inventory.workspace = true
 parking_lot.workspace = true
+tracing.workspace = true
 
 [lints]
 workspace = true

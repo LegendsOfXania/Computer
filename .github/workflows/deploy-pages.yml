@@ -98,7 +98,7 @@ jobs:
         with:
           mdbook-version: latest
 
-      - name: Build documentation
+      - name: Build docs
         run: mdbook build docs
 
       - uses: actions/upload-artifact@v4
@@ -141,7 +141,7 @@ jobs:
           name: panel-dist
           path: _artifacts/panel
 
-      - name: Download documentation
+      - name: Download docs
         if: needs.changes.outputs.docs == 'true'
         uses: actions/download-artifact@v4
         with:

@@ -1,0 +1,16 @@
+[book]
+title = "Computer Documentation"
+authors = ["LegendsOfXania"]
+description = "The documentation of the Computer Pumpkin plugin."
+language = "en"
+
+[rust]
+edition = "2024"
+
+[build]
+build-dir = "book"
+
+[output.html]
+site-url = "/Computer/docs/"
+default-theme = "navy"
+preferred-dark-theme = "navy"

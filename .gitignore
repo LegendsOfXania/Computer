@@ -27,5 +27,5 @@ dist-ssr
 target/
 Cargo.lock
 
-# Tests
-extension/
+# mdBook
+documentation/book/

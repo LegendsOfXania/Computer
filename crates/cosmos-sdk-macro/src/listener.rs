@@ -157,3 +157,6 @@ fn parse_args(args: TokenStream) -> syn::Result<(bool, syn::Ident)> {
 
     Ok((blocking, priority))
 }
+
+//todo, edit listener to make it works for all the entries (remove fire(), and add a way to let audience and etc... use this as well)
+//Eh commencez pas à me demander de faire des coms en anglais là, MOI FRANÇAIS PAS ANGLAIS LÀ!

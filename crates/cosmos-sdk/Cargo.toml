@@ -9,10 +9,10 @@ authors.workspace = true
 computer-model = { workspace = true, features = ["extension"] }
 cosmos-sdk-macro.workspace = true
 arc-swap.workspace = true
-futures-util.workspace = true
 indexmap.workspace = true
-inventory.workspace = true
 parking_lot.workspace = true
+futures-util.workspace = true
+inventory.workspace = true
 
 [lints]
 workspace = true

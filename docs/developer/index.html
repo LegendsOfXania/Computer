@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Development - Computer Documentation</title>
+        <title>Extensions - Computer Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-438bdbe2.js";
+            window.path_to_searchindex_js = "../searchindex-af81eea1.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-c306e60f.js"></script>
+        <script src="../toc-e540b06c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -174,7 +174,15 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="development"><a class="header" href="#development">Development</a></h1>
+                        <h1 id="extensions"><a class="header" href="#extensions">Extensions</a></h1>
+<p>Computer does not come with anything a designer can use.</p>
+<p>It keeps the library, the pages and the links between entries, it serves the panel, and it decides what runs and when.</p>
+<p>But the entries themselves, the things you drop on a page to send a message, give an item or react to a player joining, all come from extensions.</p>
+<p>An extension is a Pumpkin plugin written with the Cosmos SDK. It lives next to Computer, not inside it, and it has a narrow job.</p>
+<p>It describes its entries so the panel can show them and let designers fill them in. It runs an action when Computer asks for it. And it tells Computer when something happened in the game, so that a story can start.</p>
+<p>It never reads a page, never looks at the library and never decides what comes next, which is why an extension stays small: you write what an entry is and what it does, and Computer does the rest.</p>
+<p>Extensions are written in Rust. Support for other languages is possible, and the SDK is designed with that in mind, but only Rust is available today.</p>
+<p>The SDK is young and will change. Only the first building blocks exist, actions and events, and parts of the API depend on Pumpkin’s next plugin version.</p>
 
                     </main>
 
@@ -184,6 +192,9 @@
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
+                            <a rel="next prefetch" href="../developer/setup.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
 
                         <div style="clear: both"></div>
                     </nav>
@@ -195,6 +206,9 @@
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
+                    <a rel="next prefetch" href="../developer/setup.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
             </nav>
 
         </div>

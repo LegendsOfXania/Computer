@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-438bdbe2.js";
+            window.path_to_searchindex_js = "searchindex-af81eea1.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-c306e60f.js"></script>
+        <script src="toc-e540b06c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -199,7 +199,7 @@
 <p>Computer is heavily inspired by <a href="https://github.com/Gabber235/Typewriter">Typewriter</a>, a Paper plugin created by <strong>Gabber235</strong> and its contributors.</p>
 <p>Special thanks to everyone contributing to the open-source Minecraft ecosystem.</p>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="getting-started"><a href="#getting-started" class="header">Getting Started</a></h1>
+<h1 id="getting-started-1"><a href="#getting-started-1" class="header">Getting Started</a></h1>
 <p>If you see this, I’m just trying to make the stupid github workflow running</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="installation"><a href="#installation" class="header">Installation</a></h1>
@@ -208,11 +208,358 @@
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="interactions"><a class="header" href="#interactions">Interactions</a></h1>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="extensions"><a href="#extensions" class="header">Extensions</a></h1>
+<h1 id="extensions-1"><a href="#extensions-1" class="header">Extensions</a></h1>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="interactions-1"><a href="#interactions-1" class="header">Interactions</a></h1>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="development"><a class="header" href="#development">Development</a></h1>
+<h1 id="extensions"><a class="header" href="#extensions">Extensions</a></h1>
+<p>Computer does not come with anything a designer can use.</p>
+<p>It keeps the library, the pages and the links between entries, it serves the panel, and it decides what runs and when.</p>
+<p>But the entries themselves, the things you drop on a page to send a message, give an item or react to a player joining, all come from extensions.</p>
+<p>An extension is a Pumpkin plugin written with the Cosmos SDK. It lives next to Computer, not inside it, and it has a narrow job.</p>
+<p>It describes its entries so the panel can show them and let designers fill them in. It runs an action when Computer asks for it. And it tells Computer when something happened in the game, so that a story can start.</p>
+<p>It never reads a page, never looks at the library and never decides what comes next, which is why an extension stays small: you write what an entry is and what it does, and Computer does the rest.</p>
+<p>Extensions are written in Rust. Support for other languages is possible, and the SDK is designed with that in mind, but only Rust is available today.</p>
+<p>The SDK is young and will change. Only the first building blocks exist, actions and events, and parts of the API depend on Pumpkin’s next plugin version.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="getting-started"><a class="header" href="#getting-started">Getting Started</a></h1>
+<p>This page builds the extension of the round trip described in <a href="developer/README.html">Extensions</a>: a <em>Player Join</em> event that starts a story when a player joins, and a <em>Send Message</em> action that sends a text to a player. The whole extension is a single file, shown in full first and explained piece by piece afterwards.</p>
+<h2 id="setting-up-the-project"><a class="header" href="#setting-up-the-project">Setting up the project</a></h2>
+<p>An extension is a Rust library that Pumpkin loads as a WebAssembly plugin. The project is a <code>cdylib</code> that depends on the Cosmos SDK and on the plugin API of Pumpkin v0.2.</p>
+<pre><code class="language-toml">[package]
+name = "welcome"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+cosmos-sdk = { git = "https://github.com/LegendsOfXania/Computer" }
+pumpkin-plugin-api = "..." # Use the lasted api version
+</code></pre>
+<p>The dependency has to be named <code>pumpkin-plugin-api</code>, as above. The SDK refers to it by that name in the code it generates.</p>
+<p>You build it for the WebAssembly target of Pumpkin plugins:</p>
+<pre><code class="language-sh">cargo build --release --target wasm32-wasip3
+</code></pre>
+<p>The result, <code>target/wasm32-wasip3/release/welcome.wasm</code>, goes in the <code>plugins</code> folder of your server, next to Computer.</p>
+<h2 id="the-whole-extension"><a class="header" href="#the-whole-extension">The whole extension</a></h2>
+<pre><code class="language-rust ignore">use std::sync::OnceLock;
+
+use cosmos_sdk::prelude::*;
+use pumpkin_plugin_api::{
+    Context, IpcMessage, Plugin, PluginId, PluginMetadata, Result, Server, TextComponent,
+    events::PlayerJoinEvent, ipc, register_plugin, uuid,
+};
+
+static SERVER: OnceLock&lt;Server&gt; = OnceLock::new();
+
+#[entry(kind = "player_join_event", icon = "login", color = "#45ba82")]
+pub struct PlayerJoinEventEntry {
+    #[base]
+    base: EventEntry,
+}
+
+#[entry_listener]
+async fn on_join(entry: PlayerJoinEventEntry, event: &amp;mut PlayerJoinEvent) -&gt; Result&lt;()&gt; {
+    fire(event.player.get_id(), &amp;entry).await?;
+    Ok(())
+}
+
+#[entry(kind = "send_message_action", icon = "message", color = "#4aa3ff")]
+#[tags(Triggerable)]
+pub struct SendMessageActionEntry {
+    #[base]
+    base: ActionEntry,
+    message: String,
+    action_bar: bool,
+}
+
+impl Triggerable for SendMessageActionEntry {
+    async fn execute(self, interaction: Interaction) -&gt; Result&lt;()&gt; {
+        let server = SERVER.get().ok_or("the server is not ready")?;
+        let id = uuid::parse(&amp;interaction.player).ok_or("invalid player id")?;
+        let player = server.get_player_by_uuid(id).ok_or("the player is offline")?;
+
+        player.send_system_message(TextComponent::text(&amp;self.message), self.action_bar);
+        Ok(())
+    }
+}
+
+struct Welcome;
+
+impl Plugin for Welcome {
+    fn new() -&gt; Self {
+        Self
+    }
+
+    fn metadata(&amp;self) -&gt; PluginMetadata {
+        PluginMetadata {
+            name: "welcome".into(),
+            version: "0.0.1".into(),
+            authors: Vec::new(),
+            description: "Welcome entries for Computer".into(),
+            dependencies: vec!["computer".into()],
+            permissions: Vec::new(),
+        }
+    }
+
+    async fn on_load(&amp;self, context: Context) -&gt; Result&lt;()&gt; {
+        let _ = SERVER.set(context.get_server());
+
+        connect(|request| async move {
+            ipc::send_ipc_message("computer".into(), request)
+                .await
+                .map_err(|_| "Computer is not reachable".to_string())?
+        });
+
+        listen(&amp;context)?;
+        load().await
+    }
+
+    async fn on_unload(&amp;self, _context: Context) -&gt; Result&lt;()&gt; {
+        unload().await
+    }
+
+    async fn handle_ipc_message(
+        &amp;self,
+        sender: PluginId,
+        message: IpcMessage,
+    ) -&gt; Result&lt;IpcMessage&gt; {
+        handle(sender, message).await
+    }
+}
+
+register_plugin!(Welcome);</code></pre>
+<h2 id="reading-it"><a class="header" href="#reading-it">Reading it</a></h2>
+<h3 id="the-entries"><a class="header" href="#the-entries">The entries</a></h3>
+<p><code>PlayerJoinEventEntry</code> is a kind of entry built on <code>EventEntry</code>, which means it is started by the game. It has no field of its own.
+<code>SendMessageActionEntry</code> is built on <code>ActionEntry</code>, which means it does something, and it has two fields: the text, and a switch that sends it to the action bar instead of the chat. The line <code>#[tags(Triggerable)]</code> declares that Computer may ask for it to be run. <a href="developer/entries/README.html">Create Entries</a> defines all of this precisely.</p>
+<h3 id="what-sendmessageactionentry-does"><a class="header" href="#what-sendmessageactionentry-does">What <code>SendMessageActionEntry</code> does</a></h3>
+<p><code>execute</code> is what runs when Computer triggers a <code>SendMessageActionEntry</code>. By then the SDK has already turned the data from the panel into the struct, so <code>self.message</code> is the text the designer typed. <code>interaction.player</code> is the UUID of the player the entry runs for, as text, and the function turns it back into a UUID to find that player with Pumpkin’s API. Returning an error, as happens here if the player went offline, makes Computer report the message.</p>
+<p>The function does not receive the server. That is why the plugin keeps it in <code>SERVER</code> when it loads, and reads it back here.</p>
+<h3 id="what-on_join-does"><a class="header" href="#what-on_join-does">What <code>on_join</code> does</a></h3>
+<p><code>on_join</code> is attached to Pumpkin’s player join event by <code>#[entry_listener]</code>. It receives a <code>PlayerJoinEventEntry</code> and the Pumpkin event. Its whole job is to fill the entry (there is nothing to fill for this one) and to fire it with the UUID of the player who joined. <a href="#event-entry">EventEntry</a> explains the rest.</p>
+<h3 id="the-plugin"><a class="header" href="#the-plugin">The plugin</a></h3>
+<p><code>metadata</code> names the plugin and lists <code>computer</code> as a dependency, so that Pumpkin loads Computer first and refuses to load your extension if Computer is missing.</p>
+<p><code>on_load</code> does four things, and <strong>the order matters</strong>. It keeps the server for later. It calls <code>connect</code>, which gives the SDK its <em>transport</em>: a function that takes the bytes the SDK wants to send to Computer and returns the bytes Computer answers, here by using Pumpkin’s messages between plugins. It calls <code>listen</code>, which registers with Pumpkin every function marked <code>#[entry_listener]</code>. Last, it calls <code>load</code>, which announces the extension to Computer. Computer answers by asking for the list of your kinds, and the SDK replies on its own, so everything it needs must already be in place. <code>load</code> returns an error if two of your kinds have the same name.</p>
+<p><code>handle_ipc_message</code> hands every message that Pumpkin delivers to your plugin to the SDK, which answers the requests of Computer and rejects messages from any other plugin. <code>on_unload</code> calls <code>unload</code>, which tells Computer that the entries of this extension are gone.</p>
+<h2 id="trying-it"><a class="header" href="#trying-it">Trying it</a></h2>
+<p>Start the server with Computer and your extension installed, and open the panel. <em>Player Join Event</em> and <em>Send Message Action</em> are now in the list of entries you can create. Create a Player Join Event, link a Send Message Action to it, write a text, and join the server: the message appears.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="create-entries"><a class="header" href="#create-entries">Create Entries</a></h1>
+<p>This page defines what makes an entry and how you declare one. The two roles an entry can have are covered in <a href="#action-entry">Action Entry</a> and <a href="#event-entry">Event Entry</a>.</p>
+<h2 id="entries-and-kinds"><a class="header" href="#entries-and-kinds">Entries and kinds</a></h2>
+<p>You do not write entries, you write <strong>kinds</strong>. A kind is a struct, and each field of the struct is one thing the designer fills in. When a designer creates an entry in the panel, they pick a kind, and the entry that results is an instance of it. When Computer later needs your extension to run that entry, the SDK builds a value of your struct from what the designer stored.</p>
+<p>A kind has:</p>
+<ul>
+<li>a <code>kind</code> name, the unique identifier of the kind;</li>
+<li>an <code>icon</code> and a <code>color</code>, which the panel uses to recognize entries of that kind;</li>
+<li>a <code>version</code>, the version of the definition; (does nothing at the moment)</li>
+<li>its fields, which come from the struct and from the pieces it is built on;</li>
+<li>its tags, which say what the entries of the kind are.</li>
+</ul>
+<p>Every entry also has a <strong>name</strong>, chosen by the designer. It belongs to all entries and is built in, so you never declare it, and a field called <code>name</code> is refused.</p>
+<h2 id="declaring-a-kind"><a class="header" href="#declaring-a-kind">Declaring a kind</a></h2>
+<p>A kind is a struct with named fields and no generics, annotated with <code>#[entry]</code>.</p>
+<pre><code class="language-rust ignore">#[entry(kind = "send_message_action", icon = "message", color = "#4aa3ff", version = 1)]
+#[tags(Triggerable)]
+pub struct SendMessageActionEntry {
+    #[base]
+    base: ActionEntry,
+    message: String,
+    action_bar: bool,
+}</code></pre>
+<p>The <code>kind</code> is a string that identifies the kind inside your extension. You write it without any prefix: Computer stores it under the name of your extension, so two extensions can each declare a <code>send_message_action</code> without clashing. Inside one extension the kinds must all be different, and <code>load</code> fails if two are the same.</p>
+<p>The <code>icon</code> is the name of an icon of the panel’s icon set, such as <code>message</code> or <code>gift</code>. The <code>color</code> is any CSS color. Both only change how the panel draws the entry. See <a href="https://github.com/LegendsOfXania/Computer/tree/main/crates/computer-panel/assets/icons">here</a> for all the icons available.</p>
+<p>The <code>version</code> is a whole number that starts at 1. Raise it whenever you change the fields of a kind that designers already use.</p>
+<p><code>icon</code>, <code>color</code> and <code>version</code> can only be given together with a <code>kind</code>. The struct is made <code>Default</code> by <code>#[entry]</code>, so you must not derive <code>Default</code> yourself, and every field must be one of the <a href="#fields">supported types</a>.</p>
+<blockquote>
+<p><strong>An entry is only data.</strong> The SDK builds your struct from what the panel stored, each time it is needed, and discards it afterwards. Anything you put in it is lost.</p>
+</blockquote>
+<h2 id="pieces"><a class="header" href="#pieces">Pieces</a></h2>
+<p>You almost never declare a kind from nothing. Computer provides some pieces, and a kind is built on one of them with a field marked <code>#[base]</code>. What you get from the piece is its fields and its tags.</p>
+<p><code>TriggerEntry</code> is the piece underneath the others. It has a single field, <code>triggers</code>, the list of entries to run next, and the tag <code>trigger</code>. It has no kind, so it is never shown in the panel, and you will rarely use it directly.</p>
+<p><code>ActionEntry</code> is built on <code>TriggerEntry</code> and adds the tags <code>sequence</code> and <code>action</code>. It is the piece for entries that do something when Computer triggers them.</p>
+<p><code>EventEntry</code> is built on <code>TriggerEntry</code> and adds the tag <code>event</code>. It is the piece for entries that the game starts, and that an extension fires.</p>
+<p><code>CancelableEventEntry</code> is built on <code>EventEntry</code>, adds the tag <code>cancelable_event</code>, and adds a <code>cancel</code> field of type <code>bool</code>. It is an event whose game counterpart can be canceled.</p>
+<h2 id="building-your-own-pieces"><a class="header" href="#building-your-own-pieces">Building your own pieces</a></h2>
+<p>An <code>#[entry]</code> with no <code>kind</code> is not shown in the panel and cannot be created by a designer: it is a piece, meant to be used as a <code>#[base]</code>. This is how you share fields between several kinds, and it is also how the pieces of Computer are made.</p>
+<pre><code class="language-rust ignore">#[entry]
+pub struct MessageEntry {
+    #[base]
+    base: ActionEntry,
+    message: String,
+}
+
+#[entry(kind = "send_message_action", icon = "message", color = "#4aa3ff")]
+#[tags(Triggerable)]
+pub struct SendMessageActionEntry {
+    #[base]
+    base: MessageEntry,
+    action_bar: bool,
+}
+
+#[entry(kind = "announce_action", icon = "megaphone", color = "#f05b62")]
+#[tags(Triggerable)]
+pub struct AnnounceActionEntry {
+    #[base]
+    base: MessageEntry,
+    times: u32,
+}</code></pre>
+<p>Both kinds have the fields <code>triggers</code> and <code>message</code>, followed by their own. The fields of a base always come first, in the order of the definition. There is no inheritance: a piece only contributes its fields and its tags.</p>
+<h2 id="tags"><a class="header" href="#tags">Tags</a></h2>
+<p>A tag is a short text that states what an entry is. Computer and the panel use tags to know where an entry fits, so there is no hierarchy of types to maintain: an entry is whatever its tags say.</p>
+<p>The tags of a kind are those of its <code>#[base]</code>, followed by those of the struct itself, without duplicates. <code>SendMessageActionEntry</code> above has <code>trigger</code>, <code>sequence</code>, <code>action</code> and <code>triggerable</code>: the first three come from <code>ActionEntry</code>, through <code>MessageEntry</code>, and the last one from <code>Triggerable</code>.</p>
+<p>You add tags to the struct with <code>#[tags]</code>. A text adds that text as a tag, and the name of a trait adds the tags of the trait <em>and</em> gives your kind the behavior of the trait. <code>Triggerable</code>, which makes a kind runnable, is the only trait for now.</p>
+<pre><code class="language-rust ignore">#[tags(Triggerable, "my_tag")]</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="action-entry"><a class="header" href="#action-entry">Action Entry</a></h1>
+<p>The <code>Action Entry</code> defines an action to take. When it is triggered, it will run its execute method.
+After which it will trigger all the next entries in the chain.</p>
+<h2 id="usage"><a class="header" href="#usage">Usage</a></h2>
+<p>Build the entry on <code>ActionEntry</code> and declare it <code>Triggerable</code>, then describe what it does.</p>
+<pre><code class="language-rust ignore">#[entry(kind = "send_message_action", icon = "message", color = "#4aa3ff")]
+#[tags(Triggerable)]
+pub struct SendMessageActionEntry {
+    #[base]
+    base: ActionEntry,
+    message: String,
+}
+
+impl Triggerable for PlayerJoinEventEntry {
+    async fn execute(self, interaction: Interaction) -&gt; Result&lt;(), String&gt; {
+        // Get the player inside of the Interaction and do something with it
+        Ok(())
+    }
+}</code></pre>
+<p>An entry built on <code>ActionEntry</code> that is not <code>Triggerable</code> can still be placed in the panel,
+but Computer will never ask your extension to run it. Declaring <code>Triggerable</code> without
+writing the <code>impl</code> does not compile, so the opposite mistake cannot happen.</p>
+<p>The <code>Interaction</code> tells you who the entry is running for. Its <code>player</code> field is the UUID of the player
+the story is playing out for, which you use to find them with Pumpkin’s API. (<code>server.get-player-by-id()</code>)</p>
+<h2 id="actions-that-take-time"><a class="header" href="#actions-that-take-time">Actions that take time</a></h2>
+<p>Computer considers an action to be running until <code>execute</code> returns.
+For something that lasts, such as a countdown or waiting for the player to do something,
+wait inside the function. Nothing else is needed, the next entries start when you return.</p>
+<h2 id="when-something-goes-wrong"><a class="header" href="#when-something-goes-wrong">When something goes wrong</a></h2>
+<p>If the action cannot be done, return an error with a clear message. Computer reports it,
+which makes it the first place designers and server owners will look when a story does not behave.</p>
+<h2 id="being-stopped"><a class="header" href="#being-stopped">Being stopped</a></h2>
+<p>Computer may stop an action that is still running.It does so by dropping your function at its next <code>.await</code>
+and then receives an error saying that the task was canceled. In practice this means that any <code>.await</code>
+can be the last thing your action does. If you hold something that must be released,
+like a temporary boss bar, put it in a value that cleans up after itself when dropped,
+rather than counting on code written at the end of the function.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="event-entry"><a class="header" href="#event-entry">Event Entry</a></h1>
+<p>An <code>EventEntry</code> starts a story. Where an action is run by Computer, an event is started by the game:
+a player joins, someone sends a chat message, a block is broken. Your extension watches the game and
+tells Computer when something relevant happens, and Computer starts the stories that were waiting for it.</p>
+<h2 id="usage-1"><a class="header" href="#usage-1">Usage</a></h2>
+<p>Build the entry on <code>EventEntry</code>, and add a field for anything designers should be able to filter on.
+An event with no field of its own, like a player joining, is as simple as this.</p>
+<pre><code class="language-rust ignore">#[entry(kind = "player_join_event", icon = "login", color = "#45ba82")]
+pub struct PlayerJoinEventEntry {
+    #[base]
+    base: EventEntry,
+}</code></pre>
+<p>When the event happens, fill the entry with what occurred and fire it along with the UUID of the player concerned.
+Computer compares it with the entries the designers created and runs the ones that match.</p>
+<h2 id="listening-to-the-game"><a class="header" href="#listening-to-the-game">Listening to the game</a></h2>
+<p>You still have to catch the Pumpkin event yourself before firing.
+The SDK offers <code>#[entry_listener]</code> so that this is the only code you write.</p>
+<pre><code class="language-rust ignore">#[entry_listener]
+async fn on_join(entry: PlayerJoinEventEntry, event: &amp;mut PlayerJoinEvent) -&gt; Result&lt;(), String&gt; {
+    fire(event.player.uuid(), &amp;entry).await?;
+    Ok(())
+}</code></pre>
+<p>The function receives an empty entry and the Pumpkin event. The SDK registers the handler for you,
+and only calls it if at least one designer actually uses this kind of event, so an event nobody uses
+costs nothing. When the listener needs to change or cancel the event, write <code>#[entry_listener(blocking)]</code>
+and the changes you make to <code>event</code> are given back to Pumpkin.</p>
+<blockquote>
+<p><code>#[entry_listener]</code> relies on the event API of Pumpkin’s next plugin version, and cannot be used with the one currently published.</p>
+</blockquote>
+<h2 id="cancelable-events"><a class="header" href="#cancelable-events">Cancelable events</a></h2>
+<p>Some events can be canceled: the chat message is not sent, the block is not broken.
+Build the entry on <code>CancelableEventEntry</code> for those. The designer then gets an option to cancel,
+and <code>fire</code> returns <code>true</code> when the game event should be canceled, leaving you to do it with Pumpkin’s API.</p>
+<pre><code class="language-rust ignore">if fire(player_uuid, &amp;entry).await? {
+    // cancel the Pumpkin event here
+}</code></pre>
+<p>For a plain <code>EventEntry</code> the returned value can be ignored.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="fields"><a class="header" href="#fields">Fields</a></h1>
+<p>A field is one value that a designer fills in on an entry. It has a name, which is the name of the struct field, and a type, which decides what the panel offers: a text box, a switch, a list. When your code runs, the fields hold what the designer typed, already in the Rust type you declared.</p>
+<p>The fields of an entry are those of its <code>#[base]</code> pieces, followed by those of its own struct.</p>
+<h2 id="types"><a class="header" href="#types">Types</a></h2>
+<p>A field can have any of the types below. They combine freely, so <code>Vec&lt;Option&lt;String&gt;&gt;</code> is a list of texts that can each be left empty.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Type</th><th>What the designer sees</th></tr>
+</thead>
+<tbody>
+<tr><td><code>String</code></td><td>a text</td></tr>
+<tr><td><code>bool</code></td><td>a switch</td></tr>
+<tr><td><code>i8</code>, <code>i16</code>, <code>i32</code>, <code>i64</code>, <code>u8</code>, <code>u16</code>, <code>u32</code></td><td>a whole number</td></tr>
+<tr><td><code>f32</code>, <code>f64</code></td><td>a decimal number</td></tr>
+<tr><td><code>EntryId</code></td><td>a pick of another entry</td></tr>
+<tr><td><code>Option&lt;T&gt;</code></td><td>the same as <code>T</code>, that may stay empty</td></tr>
+<tr><td><code>Vec&lt;T&gt;</code></td><td>a list of <code>T</code></td></tr>
+<tr><td><code>HashSet&lt;T&gt;</code></td><td>a list of <code>T</code> where order does not matter, and each value appears once</td></tr>
+<tr><td><code>HashMap&lt;K, V&gt;</code></td><td>a list of pairs, one <code>K</code> and one <code>V</code> each</td></tr>
+<tr><td>a struct that derives <code>Field</code></td><td>a group of fields</td></tr>
+</tbody>
+</table>
+</div>
+<p>When a whole number is read, it is checked against the type you chose: a value of 300 in a <code>u8</code> makes the read fail with an error.</p>
+<h2 id="groups-of-fields"><a class="header" href="#groups-of-fields">Groups of fields</a></h2>
+<p>When several values belong together, declare a struct that derives <code>Field</code>. Its fields can have any type of the table above, including other groups. The panel shows the group as one field, and a list of groups as a list where each item holds all the members.</p>
+<p><code>Field</code> also implements <code>Default</code> for the struct, so do not derive <code>Default</code> yourself.</p>
+<h2 id="links-to-other-entries"><a class="header" href="#links-to-other-entries">Links to other entries</a></h2>
+<p>An <code>EntryId</code> field holds a reference to another entry that the designer picked. It is meant for links that belong to your entry, such as a destination or the next quest. The entries to run next already have their own place in <code>triggers</code>, which every action and event inherits, so you do not declare them.</p>
+<h2 id="hints-for-the-panel"><a class="header" href="#hints-for-the-panel">Hints for the panel</a></h2>
+<p>A field can carry hints about how it should be displayed, as <code>("key", "value")</code> pairs of text, with <code>#[flags]</code>.</p>
+<pre><code class="language-rust ignore">#[flags(("multiline", "true"))]
+announcement: Option&lt;String&gt;,</code></pre>
+<p><code>#[flags]</code> works on the fields of an entry and on the fields of a group. Several pairs can be given. <code>Option&lt;T&gt;</code> adds the hint <code>("optional", "true")</code> for you. No hint changes how the panel behaves yet: they are stored in the definition so that display options can be added later, without changing the entries that are already written.</p>
+<h2 id="a-complete-example"><a class="header" href="#a-complete-example">A complete example</a></h2>
+<p>This action gives rewards to a player. It uses a group, a list, an optional text with a hint, and a link to another entry.</p>
+<pre><code class="language-rust ignore">#[derive(Field)]
+pub struct Reward {
+    item: String,
+    amount: u32,
+}
+
+#[entry(kind = "give_rewards_action", icon = "gift", color = "#45ba82")]
+#[tags(Triggerable)]
+pub struct GiveRewardsActionEntry {
+    #[base]
+    base: ActionEntry,
+    #[flags(("multiline", "true"))]
+    announcement: Option&lt;String&gt;,
+    rewards: Vec&lt;Reward&gt;,
+    next_quest: Option&lt;EntryId&gt;,
+}
+
+impl Triggerable for GiveRewardsActionEntry {
+    async fn execute(self, interaction: Interaction) -&gt; Result&lt;()&gt; {
+        // get the player from the interaction
+
+        if let Some(announcement) = &amp;self.announcement {
+            player.send_system_message(TextComponent::text(announcement), false);
+        }
+
+        for reward in &amp;self.rewards {
+            let line = format!("You received {} {}", reward.amount, reward.item);
+            player.send_system_message(TextComponent::text(&amp;line), false);
+        }
+
+        Ok(())
+    }
+}</code></pre>
 
                     </main>
 

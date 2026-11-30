@@ -18,4 +18,9 @@
 
 # Developer 
 
-- [Development](developer/README.md)
+- [Extensions](developer/README.md)
+  - [Setup your project](developer/setup.md)
+  - [Create entries](developer/entries/README.md)
+    - [Action](developer/entries/action.md)
+    - [Event](developer/entries/event.md)
+  - [Fields](developer/fields.md)

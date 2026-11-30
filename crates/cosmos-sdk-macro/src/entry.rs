@@ -219,5 +219,3 @@ fn parse_args(input: &DeriveInput) -> syn::Result<Args> {
 
     Ok(args)
 }
-
-//todo add #[flag("foo", "bar")]

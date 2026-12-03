@@ -22,14 +22,12 @@ pub fn Body(
     let rows = definition.members().map(|node| {
         let field_name = node
             .value()
-            .map(|field| field.name.clone())
-            .unwrap_or_default();
+            .map_or_default(|field| field.name.clone());
         let row_key = format!("{id}-{revision}-{field_name}");
         let def = node.subtree().to_vec();
         let values = entry
             .get(&field_name)
-            .map(|value| value.subtree().to_vec())
-            .unwrap_or_default();
+            .map_or_default(|value| value.subtree().to_vec());
 
         rsx! {
             Field {

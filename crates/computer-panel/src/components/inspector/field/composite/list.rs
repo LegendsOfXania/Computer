@@ -18,8 +18,7 @@ pub fn ListEditor(
     let mut inner = FieldNode::new(&def, 0)
         .children()
         .next()
-        .map(|child| child.subtree().to_vec())
-        .unwrap_or_default();
+        .map_or_default(|child| child.subtree().to_vec());
 
     if let Some(field) = inner.first_mut() {
         field.name.clear();

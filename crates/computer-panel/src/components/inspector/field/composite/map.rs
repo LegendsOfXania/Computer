@@ -24,8 +24,7 @@ pub fn MapEditor(
         let mut subtree = node
             .children()
             .nth(index)
-            .map(|child| child.subtree().to_vec())
-            .unwrap_or_default();
+            .map_or_default(|child| child.subtree().to_vec());
 
         if let Some(field) = subtree.first_mut() {
             field.name = name;

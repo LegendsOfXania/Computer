@@ -5,6 +5,7 @@ mod inspector;
 mod search;
 pub mod utils;
 
+use dioxus::document::Link;
 use dioxus::prelude::*;
 use dioxus_i18n::{prelude::*, unic_langid::langid};
 
@@ -21,6 +22,7 @@ use crate::{
     ws::Client,
 };
 
+const FAVICON: Asset = asset!("assets/favicon.ico");
 #[component]
 pub fn Panel() -> Element {
     use_init_i18n(|| {
@@ -49,6 +51,7 @@ pub fn Panel() -> Element {
 
     rsx! {
         Stylesheet { href: asset!("/assets/style/main.scss") }
+        Link { rel: "icon", href: FAVICON }
 
         ToastProvider { Shell {} }
     }

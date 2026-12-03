@@ -11,6 +11,7 @@ members = [
 [workspace.package]
 edition = "2024"
 version = "0.1.0"
+rust-version = "1.100"
 license = "MIT"
 authors = ["Legends of Xania"]
 
@@ -60,7 +61,7 @@ inventory = "0.3"
 futures-channel = "0.3.34"
 
 frizbee = { version = "0.13.0", default-features = false }
-wit-parser = "0.263.0"
+wit-parser = "0.264.0"
 
 minicbor = { version = "2.3.1", default-features = false, features = ["alloc", "derive"] }
 

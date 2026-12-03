@@ -227,8 +227,8 @@ fn atom(token: &str) -> String {
 }
 
 fn values(value: &str) -> Vec<String> {
-    let value = value.strip_prefix('[').unwrap_or(value);
-    let value = value.strip_suffix(']').unwrap_or(value);
+    let value = value.trim_prefix('[');
+    let value = value.trim_suffix(']');
     let mut values = Vec::new();
     let mut current = String::new();
     let (mut quoted, mut escaped) = (false, false);

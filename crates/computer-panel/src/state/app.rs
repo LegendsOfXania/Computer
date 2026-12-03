@@ -37,8 +37,7 @@ impl AppState {
         self.registry
             .read()
             .get(kind)
-            .map(|definition| (definition.icon.clone(), definition.color.clone()))
-            .unwrap_or_default()
+            .map_or_default(|definition| (definition.icon.clone(), definition.color.clone()))
     }
 
     pub fn apply(&mut self, message: ServerMessage) {

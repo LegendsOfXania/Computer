@@ -45,8 +45,7 @@ pub fn FieldGroup(
         .map(|(index, (def, value))| {
             let name = def
                 .first()
-                .map(|field| field.name.clone())
-                .unwrap_or_default();
+                .map_or_default(|field| field.name.clone());
             let all = values.clone();
 
             rsx! {

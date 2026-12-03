@@ -158,7 +158,7 @@ impl<T> SearchIndex<T> {
 
 #[must_use]
 pub fn extension(kind: &str) -> &str {
-    kind.split_once(':').map_or("", |(extension, _)| extension)
+    kind.split_once(':').map_or_default(|(extension, _)| extension)
 }
 
 fn allows(filters: &[String], value: &str) -> bool {

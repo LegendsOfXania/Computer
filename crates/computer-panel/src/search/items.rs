@@ -98,7 +98,7 @@ pub fn build_index(
         for entry in page.entries.iter().filter_map(|id| library.entries.get(id)) {
             let definition = registry.get(&entry.kind);
             let (icon, color) =
-                definition.map_or(("", ""), |d| (d.icon.as_str(), d.color.as_str()));
+                definition.map_or_default(|d| (d.icon.as_str(), d.color.as_str()));
             let id = entry.id.to_string();
 
             index.add(

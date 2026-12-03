@@ -5,94 +5,53 @@ use crate::state::ConnectionStatus;
 
 #[component]
 pub fn Connection(status: ConnectionStatus) -> Element {
-    let (title, message, attempt, reason, state_class) = match status {
+    let class = match status {
+        ConnectionStatus::Reconnecting(_) => "connection-screen connection-screen--reconnecting",
+        ConnectionStatus::Failed(_) => "connection-screen connection-screen--failed",
+        _ => "connection-screen",
+    };
+
+    let (title, message, detail) = match status {
         ConnectionStatus::Connecting => (
             tid!("connection-connecting-title"),
             tid!("connection-connecting-message"),
-            None,
-            None,
-            "",
+            String::new(),
         ),
-
-        ConnectionStatus::Reconnecting(attempt) => (
+        ConnectionStatus::Reconnecting(n) => (
             tid!("connection-reconnecting-title"),
             tid!("connection-reconnecting-message"),
-            Some(attempt),
-            None,
-            "connection-screen--reconnecting",
+            format!("{} {n}", tid!("connection-attempt")),
         ),
-
         ConnectionStatus::Failed(reason) => (
             tid!("connection-failed-title"),
             tid!("connection-failed-message"),
-            None,
-            Some(reason),
-            "connection-screen--failed",
+            reason.to_string(),
         ),
-
         _ => return rsx! {},
     };
 
-    let attempt_label = tid!("connection-attempt");
-
     rsx! {
-        main {
-            class: "connection-screen {state_class}",
+        main { class,
+            svg {
+                class: "connection-logo",
+                view_box: "0 0 400 400",
+                "aria-hidden": "true",
 
-            div {
-                class: "connection-scene",
-                aria_hidden: "true",
+                ellipse { cx: "200", cy: "200", rx: "45", ry: "185", stroke_width: "4", transform: "rotate(22 200 200)" }
+                ellipse { cx: "200", cy: "200", rx: "28", ry: "75", stroke_width: "1.5" }
+                ellipse { cx: "200", cy: "200", rx: "150", ry: "36", stroke_width: "3", transform: "rotate(14 200 200)" }
+                ellipse { cx: "200", cy: "200", rx: "108", ry: "26", stroke_width: "2", transform: "rotate(17 200 200)" }
 
-                div { class: "connection-orbit connection-orbit--one" }
-                div { class: "connection-orbit connection-orbit--two" }
-                div { class: "connection-orbit connection-orbit--three" }
-
-                div { class: "connection-star connection-star--one" }
-                div { class: "connection-star connection-star--two" }
-                div { class: "connection-star connection-star--three" }
-                div { class: "connection-star connection-star--four" }
-                div { class: "connection-star connection-star--five" }
-
-                div { class: "connection-planet connection-planet--main" }
-                div { class: "connection-planet connection-planet--purple" }
-                div { class: "connection-planet connection-planet--teal" }
-                div { class: "connection-planet connection-planet--blue" }
-                div { class: "connection-planet connection-planet--small" }
+                path {
+                    class: "connection-star",
+                    d: "M200 180Q203 197 220 200Q203 203 200 220Q197 203 180 200Q197 197 200 180Z",
+                }
             }
 
-            div {
-                class: "connection-status",
-
-                if reason.is_some() {
-                    span {
-                        class: "connection-indicator connection-indicator-error"
-                    }
-                } else {
-                    span {
-                        class: "connection-indicator"
-                    }
-                }
-
-                div {
-                    class: "connection-content",
-
-                    h1 { "{title}" }
-                    p { "{message}" }
-
-                    if let Some(attempt) = attempt {
-                        span {
-                            class: "connection-attempt",
-                            "{attempt_label} {attempt}"
-                        }
-                    }
-
-                    if let Some(reason) = reason {
-                        p {
-                            class: "connection-reason",
-                            "{reason}"
-                        }
-                    }
-                }
+            div { class: "connection-status",
+                h1 { "{title}" }
+                p { class: "connection-message", "{message}" }
+                p { class: "connection-detail", "{detail}" }
             }
         }
     }

@@ -33,7 +33,7 @@ header {
     border-left: 1px solid var(--line);
 }
 
-header button {
+header :is(button, a) {
     @include row;
     justify-content: center;
     gap: 8px;
@@ -45,6 +45,7 @@ header button {
     border-right: 1px solid var(--line);
     font-family: inherit;
     font-size: 1rem;
+    text-decoration: none;
     cursor: pointer;
 }
 

@@ -33,9 +33,13 @@ pub fn Header() -> Element {
     };
 
     rsx! {
-
         header {
-            button { class: "logo-icon", Icon { name: "computer" } }
+            a {
+                class: "logo-icon",
+                href: "https://legendsofxania.github.io/Computer/docs/",
+                target: "_blank",
+                Icon { name: "computer" }
+            }
 
             nav { class: "nav",
                 Library {}

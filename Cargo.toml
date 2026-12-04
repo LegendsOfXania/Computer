@@ -23,47 +23,50 @@ cosmos-sdk = { path = "crates/cosmos-sdk" }
 cosmos-sdk-macro = { path = "crates/cosmos-sdk-macro" }
 
 pumpkin-plugin-api = "0.2.1"
-tracing = "0.1"
 
 arc-swap = "1.9.5"
 parking_lot = "0.13.0"
-serde = { version = "1.0.229", features = ["derive"] }
+
 serde_json = "1.0.154"
 tar = "0.4.46"
 sha2 = "0.11.1"
+flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
+
+serde = { version = "1.0.229", features = ["derive"] }
 postcard = { version = "1.1.3", features = ["alloc"] }
-flate2 = { version = "1.1.11", default-features = false, features = [
-  "rust_backend",
-] }
+minicbor = { version = "2.3.1", default-features = false, features = ["alloc", "derive"] }
+
 indexmap = { version = "2.14.2", features = ["serde"] }
-toml = "1.2.1"
-getrandom = { version = "0.4.3", features = ["wasm_js"] }
 
 dioxus = { version = "0.7.10", features = ["web"] }
+dioxus-primitives = { git = "https://github.com/DioxusLabs/components" }
 dioxus-flow = "0.1.3"
-dioxus-i18n = "0.6.0"
-js-sys = "0.3.107"
+dioxus-i18n = "0.7.0-alpha.1"
 
+js-sys = "0.3.107"
+frizbee = { version = "0.13.0", default-features = false }
 gloo-net = { version = "0.8.0", features = ["websocket"] }
 gloo-timers = { version = "0.4.1", features = ["futures"] }
+
 waki = "0.5.1"
 httparse = "1.10.1"
-tungstenite = { version = "0.30.0", default-features = false, features = [
-  "handshake",
-] }
+tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"] }
+
+getrandom = { version = "0.4.3", features = ["wasm_js"] }
+
+futures-util = "0.3.34"
+futures-channel = "0.3.34"
+
+inventory = "0.3"
 
 proc-macro2 = "1.0.107"
 quote = "1.0.47"
 syn = { version = "3.0.10", features = ["full"] }
 
-futures-util = "0.3.34"
-inventory = "0.3"
-futures-channel = "0.3.34"
-
-frizbee = { version = "0.13.0", default-features = false }
 wit-parser = "0.264.0"
+toml = "1.2.1"
 
-minicbor = { version = "2.3.1", default-features = false, features = ["alloc", "derive"] }
+tracing = "0.1"
 
 [workspace.lints.clippy]
 unwrap_used = "deny"

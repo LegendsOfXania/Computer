@@ -138,7 +138,7 @@ async fn session(
                     pin!(read.next()),
                     pin!(TimeoutFuture::new(HANDSHAKE_TIMEOUT_MS)),
                 )
-                .await
+                    .await
                 {
                     Either::Left((frame, _)) => frame,
 
@@ -154,7 +154,8 @@ async fn session(
 
             match frame {
                 Ok(Message::Bytes(bytes)) => match ServerMessage::decode(&bytes) {
-                    Ok(ServerMessage::Handshake(Ok(_))) => {
+                    Ok(ServerMessage::Handshake(Ok(player))) => {
+                        state.player.set(player);
                         connected = true;
                         state.status.set(ConnectionStatus::Connected);
                     }
@@ -221,8 +222,8 @@ async fn ws_url() -> Result<String, String> {
                     : "ws://" + location.host;
             "#
     })
-    .await
-    .map_err(|err| format!("Could not determine WebSocket URL: {err}"))?;
+        .await
+        .map_err(|err| format!("Could not determine WebSocket URL: {err}"))?;
 
     value
         .as_str()
@@ -236,8 +237,8 @@ async fn get_token() -> Result<Token, String> {
             return new URLSearchParams(location.hash.slice(1)).get("t");
         "#,
     )
-    .await
-    .map_err(|err| format!("Could not read token: {err}"))?;
+        .await
+        .map_err(|err| format!("Could not read token: {err}"))?;
 
     value
         .as_str()

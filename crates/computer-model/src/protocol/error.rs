@@ -1,0 +1,9 @@
+pub const PAGE_EXISTS: &str = "error-page-exists";
+pub const PAGE_NOT_FOUND: &str = "error-page-not-found";
+pub const ENTRY_EXISTS: &str = "error-entry-exists";
+pub const ENTRY_NOT_FOUND: &str = "error-entry-not-found";
+pub const FIELD_INVALID: &str = "error-field-invalid";
+pub const INVALID_TOKEN: &str = "error-invalid-token";
+pub const UNSUPPORTED_VERSION: &str = "error-unsupported-version";
+pub const HANDSHAKE_REQUIRED: &str = "error-handshake-required";
+pub const INTERNAL: &str = "error-internal";

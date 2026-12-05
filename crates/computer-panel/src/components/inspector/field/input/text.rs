@@ -14,7 +14,7 @@ pub fn TextField(value: String, multiline: bool, onchange: EventHandler<String>)
                 value: "{value}",
 
                 onkeydown: move |event: KeyboardEvent| {
-                    if !multiline && event.key() == Key::Enter {
+                    if !multiline && event.key() == Key::Named(NamedKey::Enter) {
                         event.prevent_default();
                     }
                 },

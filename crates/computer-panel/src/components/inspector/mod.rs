@@ -30,11 +30,7 @@ pub fn Inspector() -> Element {
         };
 
         spawn(async move {
-            let change = move |entry: &mut Entry| {
-                entry.set(&name, subtree);
-            };
-
-            if !actions.edit_entry(id, change).await {
+            if !actions.edit_field(id, name, subtree).await {
                 revision.set(revision() + 1);
             }
         });

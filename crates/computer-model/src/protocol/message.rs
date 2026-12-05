@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use crate::{
     Library, Registry,
     id::Token,
-    protocol::{event::Event, request::Request},
+    protocol::action::Action,
 };
 
 const MAX_DECOMPRESSED_SIZE: u64 = 8 * 1024 * 1024;
@@ -43,21 +43,25 @@ pub trait ProtocolMessage: Serialize + DeserializeOwned {
 pub enum ClientMessage {
     Hello { version: u32, token: Token },
 
-    Request { id: u64, request: Request },
+    Request { id: u64, action: Action },
 }
 
 impl ProtocolMessage for ClientMessage {}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ServerMessage {
-    Handshake(Result<u32, String>),
+    Handshake(Result<Option<String>, String>),
 
     Library(Library),
     Registry(Registry),
+    Players(Vec<String>),
 
     Response { id: u64, result: Result<(), String> },
 
-    Event { event: Event },
+    Event {
+        author: Option<String>,
+        action: Action,
+    },
 }
 
 impl ProtocolMessage for ServerMessage {}

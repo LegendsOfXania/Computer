@@ -1,9 +1,12 @@
-use std::fmt::Display;
-
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
-use crate::{id::{EntryId, PageId}, page::Page, protocol::event::Event, Entry};
+use crate::{
+    Entry,
+    id::{EntryId, PageId},
+    page::Page,
+    protocol::{action::Action, error},
+};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Library {
@@ -23,11 +26,11 @@ impl Library {
         self.pages_of(entry).next()
     }
 
-    pub fn apply(&mut self, event: &Event) -> Result<Vec<PageId>, String> {
-        match event {
-            Event::PageCreated { page } => {
+    pub fn apply(&mut self, action: &Action) -> Result<Vec<PageId>, String> {
+        match action {
+            Action::CreatePage { page } => {
                 if self.pages.contains_key(&page.id) {
-                    return Err(format!("Page {} already exists", page.id));
+                    return Err(error::PAGE_EXISTS.into());
                 }
 
                 let page = Page {
@@ -42,11 +45,11 @@ impl Library {
                 Ok(vec![id])
             }
 
-            Event::PageUpdated { page } => {
+            Action::UpdatePage { page } => {
                 let existing = self
                     .pages
                     .get_mut(&page.id)
-                    .ok_or_else(|| missing("Page", page.id, "have been deleted"))?;
+                    .ok_or_else(|| error::PAGE_NOT_FOUND.to_string())?;
 
                 existing.name.clone_from(&page.name);
                 existing.kind = page.kind;
@@ -56,11 +59,11 @@ impl Library {
                 Ok(vec![page.id])
             }
 
-            Event::PageDeleted { page_id } => {
+            Action::DeletePage { page_id } => {
                 let page = self
                     .pages
                     .shift_remove(page_id)
-                    .ok_or_else(|| missing("Page", page_id, "already be deleted"))?;
+                    .ok_or_else(|| error::PAGE_NOT_FOUND.to_string())?;
 
                 for entry_id in &page.entries {
                     self.entries.shift_remove(entry_id);
@@ -69,17 +72,17 @@ impl Library {
                 Ok(vec![*page_id])
             }
 
-            Event::EntryCreated { entry, page_id } => {
+            Action::CreateEntry { entry, page_id } => {
                 let id = entry.id();
 
                 if self.entries.contains_key(&id) {
-                    return Err(format!("Entry {id} already exists"));
+                    return Err(error::ENTRY_EXISTS.into());
                 }
 
                 let page = self
                     .pages
                     .get_mut(page_id)
-                    .ok_or_else(|| missing("Page", page_id, "have been deleted"))?;
+                    .ok_or_else(|| error::PAGE_NOT_FOUND.to_string())?;
 
                 if !page.entries.contains(&id) {
                     page.entries.push(id);
@@ -90,34 +93,38 @@ impl Library {
                 Ok(vec![*page_id])
             }
 
-            Event::EntryUpdated { entry } => {
-                let id = entry.id();
-
-                let existing = self
+            Action::UpdateEntry {
+                entry_id,
+                field,
+                values,
+            } => {
+                let entry = self
                     .entries
-                    .get_mut(&id)
-                    .ok_or_else(|| missing("Entry", id, "have been deleted"))?;
+                    .get_mut(entry_id)
+                    .ok_or_else(|| error::ENTRY_NOT_FOUND.to_string())?;
 
-                existing.clone_from(entry);
+                if !entry.set(field, values.iter().cloned()) {
+                    return Err(error::FIELD_INVALID.into());
+                }
 
-                Ok(self.pages_of(id).map(|page| page.id).collect())
+                Ok(self.pages_of(*entry_id).map(|page| page.id).collect())
             }
 
-            Event::EntryDeleted { entry_id } => {
+            Action::DeleteEntry { entry_id } => {
                 self.entries
                     .shift_remove(entry_id)
-                    .ok_or_else(|| missing("Entry", entry_id, "already be deleted"))?;
+                    .ok_or_else(|| error::ENTRY_NOT_FOUND.to_string())?;
 
                 Ok(self.detach(*entry_id))
             }
 
-            Event::EntryMoved { entry_id, page_id } => {
+            Action::MoveEntry { entry_id, page_id } => {
                 if !self.entries.contains_key(entry_id) {
-                    return Err(missing("Entry", entry_id, "have been deleted"));
+                    return Err(error::ENTRY_NOT_FOUND.into());
                 }
 
                 if !self.pages.contains_key(page_id) {
-                    return Err(missing("Page", page_id, "have been deleted"));
+                    return Err(error::PAGE_NOT_FOUND.into());
                 }
 
                 let mut touched = self.detach(*entry_id);
@@ -133,7 +140,24 @@ impl Library {
                 Ok(touched)
             }
 
-            Event::Pushed => Ok(Vec::new()),
+            Action::Push => Ok(Vec::new()),
+
+            Action::Batch(actions) => {
+                let mut next = self.clone();
+                let mut touched = Vec::new();
+
+                for action in actions {
+                    for id in next.apply(action)? {
+                        if !touched.contains(&id) {
+                            touched.push(id);
+                        }
+                    }
+                }
+
+                *self = next;
+
+                Ok(touched)
+            }
         }
     }
 
@@ -149,8 +173,4 @@ impl Library {
 
         touched
     }
-}
-
-fn missing(what: &str, id: impl Display, state: &str) -> String {
-    format!("{what} {id} not found: it may {state}")
 }

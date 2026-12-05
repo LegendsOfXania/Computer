@@ -2,10 +2,10 @@ use computer_model::{
     Entry, EntryDefinition, Value,
     id::{EntryId, PageId},
     page::{Page, PageKind},
-    protocol::request::Request,
+    protocol::action::Action,
 };
 use dioxus::{document, signals::ReadableExt};
-use dioxus_i18n::tid;
+use dioxus_i18n::{te, tid};
 
 use crate::{
     components::utils::toast::Toasts,
@@ -25,6 +25,25 @@ async fn confirm(message: String) -> bool {
     let mut eval = document::eval("dioxus.send(window.confirm(await dioxus.recv()))");
 
     eval.send(message).is_ok() && matches!(eval.recv::<bool>().await, Ok(true))
+}
+
+fn field_updates(old: &Entry, new: &Entry) -> Vec<Action> {
+    let Some(Value::Struct(names)) = new.values.first() else {
+        return Vec::new();
+    };
+
+    names
+        .iter()
+        .filter_map(|name| {
+            let (before, after) = (old.get(name)?, new.get(name)?);
+
+            (before.subtree() != after.subtree()).then(|| Action::UpdateEntry {
+                entry_id: new.id(),
+                field: name.clone(),
+                values: after.subtree().to_vec(),
+            })
+        })
+        .collect()
 }
 
 fn link_duplicate(entry: &Entry, source: EntryId, duplicate: EntryId) -> Option<Entry> {
@@ -71,11 +90,13 @@ impl Actions {
     }
 
     fn fail(self, title: &'static str, error: String) {
-        self.toast.error(tid!(title), error);
+        let message = te!(&error).unwrap_or(error);
+
+        self.toast.error(tid!(title), message);
     }
 
-    async fn run(self, title: &'static str, request: Request) -> bool {
-        match self.client.request(request).await {
+    async fn run(self, title: &'static str, action: Action) -> bool {
+        match self.client.request(action).await {
             Ok(()) => true,
             Err(error) => {
                 self.fail(title, error);
@@ -85,7 +106,7 @@ impl Actions {
     }
 
     pub async fn push(self) {
-        match self.client.request(Request::Push).await {
+        match self.client.request(Action::Push).await {
             Ok(()) => self.toast.success(tid!("toast-push-succes")),
             Err(error) => self.fail("toast-push-failed", error),
         }
@@ -102,7 +123,7 @@ impl Actions {
 
         let id = page.id;
 
-        self.run("toast-create-page-failed", Request::CreatePage { page })
+        self.run("toast-create-page-failed", Action::CreatePage { page })
             .await
             .then_some(id)
     }
@@ -114,7 +135,7 @@ impl Actions {
 
         change(&mut page);
 
-        self.run("toast-edit-page-failed", Request::UpdatePage { page })
+        self.run("toast-edit-page-failed", Action::UpdatePage { page })
             .await;
     }
 
@@ -145,7 +166,7 @@ impl Actions {
         let deleted = self
             .run(
                 "toast-delete-page-failed",
-                Request::DeletePage { page_id: id },
+                Action::DeletePage { page_id: id },
             )
             .await;
 
@@ -173,20 +194,21 @@ impl Actions {
 
         self.run(
             "toast-create-entry-failed",
-            Request::CreateEntry { entry, page_id },
+            Action::CreateEntry { entry, page_id },
         )
-        .await
-        .then_some(id)
+            .await
+            .then_some(id)
     }
 
-    pub async fn edit_entry(self, id: EntryId, change: impl FnOnce(&mut Entry)) -> bool {
-        let Some(mut entry) = self.app.with_entry(id, Entry::clone) else {
-            return true;
-        };
-
-        change(&mut entry);
-
-        self.run("toast-edit-entry-failed", Request::UpdateEntry { entry })
+    pub async fn edit_field(self, entry_id: EntryId, field: String, values: Vec<Value>) -> bool {
+        self.run(
+            "toast-edit-entry-failed",
+            Action::UpdateEntry {
+                entry_id,
+                field,
+                values,
+            },
+        )
             .await
     }
 
@@ -198,7 +220,7 @@ impl Actions {
         let deleted = self
             .run(
                 "toast-delete-entry-failed",
-                Request::DeleteEntry { entry_id: id },
+                Action::DeleteEntry { entry_id: id },
             )
             .await;
 
@@ -213,7 +235,7 @@ impl Actions {
         let moved = self
             .run(
                 "toast-edit-entry-failed",
-                Request::MoveEntry { entry_id, page_id },
+                Action::MoveEntry { entry_id, page_id },
             )
             .await;
 
@@ -247,36 +269,29 @@ impl Actions {
             ..source
         };
 
+        let mut actions = vec![Action::CreateEntry { entry, page_id }];
+
+        if linked {
+            actions.extend(
+                self.app
+                    .library
+                    .read()
+                    .entries
+                    .values()
+                    .filter(|entry| entry.id() != id)
+                    .filter_map(|entry| {
+                        link_duplicate(entry, source_id, id)
+                            .map(|updated| field_updates(entry, &updated))
+                    })
+                    .flatten(),
+            );
+        }
+
         if !self
-            .run(
-                "toast-create-entry-failed",
-                Request::CreateEntry { entry, page_id },
-            )
+            .run("toast-create-entry-failed", Action::Batch(actions))
             .await
         {
             return;
-        }
-
-        if linked {
-            let updates: Vec<_> = self
-                .app
-                .library
-                .read()
-                .entries
-                .values()
-                .filter(|entry| entry.id() != id)
-                .filter_map(|entry| link_duplicate(entry, source_id, id))
-                .map(|entry| (entry.id(), entry.values))
-                .collect();
-
-            for (entry_id, values) in updates {
-                if !self
-                    .edit_entry(entry_id, move |entry| entry.values = values)
-                    .await
-                {
-                    return;
-                }
-            }
         }
 
         let mut ui = self.ui;

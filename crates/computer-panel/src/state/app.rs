@@ -16,6 +16,8 @@ pub struct AppState {
     pub library: Signal<Library>,
     pub registry: Signal<HashMap<String, EntryDefinition>>,
     pub status: Signal<ConnectionStatus>,
+    pub player: Signal<Option<String>>,
+    pub players: Signal<Vec<String>>,
 }
 
 impl AppState {
@@ -53,9 +55,11 @@ impl AppState {
                 );
             }
 
-            ServerMessage::Event { event } => {
-                if let Err(error) = self.library.write().apply(&event) {
-                    warn!("Ignored an event that does not match the library: {error}");
+            ServerMessage::Players(players) => self.players.set(players),
+
+            ServerMessage::Event { action, .. } => {
+                if let Err(error) = self.library.write().apply(&action) {
+                    warn!("Ignored an action that does not match the library: {error}");
                 }
             }
 

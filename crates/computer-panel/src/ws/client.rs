@@ -1,6 +1,6 @@
 use std::{collections::HashMap, pin::pin};
 
-use computer_model::protocol::{message::ClientMessage, request::Request};
+use computer_model::protocol::{action::Action, message::ClientMessage};
 use dioxus::{
     hooks::Coroutine,
     signals::{CopyValue, ReadableExt, Signal, WritableExt},
@@ -58,7 +58,7 @@ impl Client {
         }
     }
 
-    pub async fn request(mut self, request: Request) -> Answer {
+    pub async fn request(mut self, action: Action) -> Answer {
         if *self.status.peek() != ConnectionStatus::Connected {
             return Err("Not connected".into());
         }
@@ -72,7 +72,7 @@ impl Client {
         let (sender, receiver) = oneshot::channel();
 
         self.pending.0.write().insert(id, sender);
-        self.coroutine.send(ClientMessage::Request { id, request });
+        self.coroutine.send(ClientMessage::Request { id, action });
 
         match select(pin!(receiver), pin!(TimeoutFuture::new(TIMEOUT_MS))).await {
             Either::Left((answer, _)) => answer.unwrap_or_else(|_| Err("Connection closed".into())),

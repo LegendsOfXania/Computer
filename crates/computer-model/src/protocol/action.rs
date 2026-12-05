@@ -1,13 +1,13 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Entry,
+    Entry, Value,
     id::{EntryId, PageId},
     page::Page,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub enum Request {
+pub enum Action {
     CreatePage { page: Page },
 
     UpdatePage { page: Page },
@@ -16,11 +16,17 @@ pub enum Request {
 
     CreateEntry { entry: Entry, page_id: PageId },
 
-    UpdateEntry { entry: Entry },
+    UpdateEntry {
+        entry_id: EntryId,
+        field: String,
+        values: Vec<Value>,
+    },
 
     DeleteEntry { entry_id: EntryId },
 
     MoveEntry { entry_id: EntryId, page_id: PageId },
 
     Push,
+
+    Batch(Vec<Action>),
 }

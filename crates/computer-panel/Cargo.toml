@@ -17,8 +17,5 @@ futures-channel.workspace = true
 indexmap.workspace = true
 frizbee.workspace = true
 
-[features]
-dev = []
-
 [lints]
 workspace = true

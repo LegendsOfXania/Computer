@@ -34,3 +34,7 @@ impl<Lens> Store<Ui, Lens> {
         self.entry().set(entry);
     }
 }
+
+pub fn use_ui() -> Store<Ui> {
+    use_context()
+}

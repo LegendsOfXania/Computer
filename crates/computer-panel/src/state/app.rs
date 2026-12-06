@@ -1,9 +1,10 @@
 use std::collections::HashMap;
 
 use computer_model::{EntryDefinition, Library};
-use dioxus::prelude::Store;
+use dioxus::prelude::*;
+use dioxus_stores::ReadStore;
 
-use crate::state::Status;
+use crate::net::status::Status;
 
 #[derive(Default, Store)]
 pub struct App {
@@ -12,4 +13,7 @@ pub struct App {
     pub status: Status,
     pub player: Option<String>,
     pub players: Vec<String>,
+}
+pub fn use_app() -> ReadStore<App> {
+    use_context()
 }

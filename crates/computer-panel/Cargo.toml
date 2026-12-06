@@ -11,6 +11,7 @@ dioxus.workspace = true
 dioxus-flow.workspace = true
 dioxus-i18n.workspace = true
 dioxus-stores.workspace = true
+dioxus-timers.workspace = true
 gloo-net.workspace = true
 futures-util.workspace = true
 futures-channel.workspace = true

@@ -9,7 +9,7 @@ pub struct Ui {
     entry: Option<EntryId>,
 }
 
-#[store]
+#[store(pub(crate))]
 impl<Lens> Store<Ui, Lens> {
     pub fn selected_page(&self) -> Option<PageId> {
         *self.page().read()

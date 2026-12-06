@@ -1,8 +1,36 @@
-use dioxus::prelude::Store;
 use computer_model::id::{EntryId, PageId};
+use dioxus::prelude::*;
+
+use crate::state::app::{App, AppStoreExt};
 
 #[derive(Default, Store)]
-struct Ui {
-    pub page: Option<PageId>,
-    pub entry: Option<EntryId>
+pub struct Ui {
+    page: Option<PageId>,
+    entry: Option<EntryId>,
+}
+
+#[store]
+impl<Lens> Store<Ui, Lens> {
+    pub fn selected_page(&self) -> Option<PageId> {
+        *self.page().read()
+    }
+
+    pub fn selected_entry(&self) -> Option<EntryId> {
+        *self.entry().read()
+    }
+
+    pub fn select_page(&mut self, page: Option<PageId>) {
+        self.page().set(page);
+        self.entry().set(None);
+    }
+
+    pub fn select_entry(&mut self, app: ReadStore<App>, entry: Option<EntryId>) {
+        let page = entry.and_then(|entry| app.library().read().page_of(entry).map(|page| page.id));
+
+        if let Some(page) = page {
+            self.page().set(Some(page));
+        }
+
+        self.entry().set(entry);
+    }
 }

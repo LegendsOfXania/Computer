@@ -3,11 +3,7 @@ use std::io::{Read, Write};
 use flate2::{Compression, read::DeflateDecoder, write::DeflateEncoder};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
-use crate::{
-    Library, Registry,
-    id::Token,
-    protocol::action::Action,
-};
+use crate::{id::Token, protocol::action::Action, EntryDefinition, Library};
 
 const MAX_DECOMPRESSED_SIZE: u64 = 8 * 1024 * 1024;
 
@@ -53,7 +49,7 @@ pub enum ServerMessage {
     Handshake(Result<Option<String>, String>),
 
     Library(Library),
-    Registry(Registry),
+    Registry(Vec<EntryDefinition>),
     Players(Vec<String>),
 
     Response { id: u64, result: Result<(), String> },

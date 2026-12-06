@@ -6,16 +6,15 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
-computer-model = { workspace = true, features = ["panel"] }
+computer-model = { workspace = true, features = ["panel", "store"] }
 dioxus.workspace = true
 dioxus-flow.workspace = true
 dioxus-i18n.workspace = true
+dioxus-stores.workspace = true
 gloo-net.workspace = true
-gloo-timers.workspace = true
 futures-util.workspace = true
 futures-channel.workspace = true
 indexmap.workspace = true
-js-sys.workspace = true
 frizbee.workspace = true
 
 [features]

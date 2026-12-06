@@ -39,14 +39,13 @@ minicbor = { version = "2.3.1", default-features = false, features = ["alloc", "
 indexmap = { version = "2.14.2", features = ["serde"] }
 
 dioxus = { version = "0.8.0-alpha.4", features = ["web"] }
-dioxus-primitives = { git = "https://github.com/DioxusLabs/components" }
+dioxus-stores = "0.8.0-alpha.4"
+dioxus-primitives = { git = "https://github.com/DioxusLabs/components", branch = "v0.8" }
 dioxus-flow = { git = "https://github.com/LegendsOfXania/dioxus-flow" } # todo use the official one again when it will be updated
 dioxus-i18n = "0.7.0-alpha.1"
 
-js-sys = "0.3.107"
 frizbee = { version = "0.13.0", default-features = false }
 gloo-net = { version = "0.8.0", features = ["websocket"] }
-gloo-timers = { version = "0.4.1", features = ["futures"] }
 
 waki = "0.5.1"
 httparse = "1.10.1"

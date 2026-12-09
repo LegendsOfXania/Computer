@@ -1,11 +1,13 @@
-use dioxus::prelude::*;
-use dioxus_stores::ReadStore;
-
 mod state;
 mod net;
 mod components;
 
+use dioxus::prelude::*;
+use dioxus_stores::ReadStore;
+
 use state::{app::App, ui::Ui};
+
+use crate::components::Panel;
 
 fn main() {
     launch(|| {
@@ -16,6 +18,8 @@ fn main() {
         use_context_provider(|| ReadStore::from(app));
         use_context_provider(|| ui);
 
-        rsx! {}
+        rsx! {
+            Panel {}
+        }
     });
 }

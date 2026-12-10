@@ -70,8 +70,4 @@ html[data-theme="light"] [class~="dxc-system"] {
     /* Error */
     --primary-error-color: var(--dark, #3b2024) var(--light, #fcebed);
     --secondary-error-color: var(--dark, #f05b62) var(--light, #d93640);
-
-    /* Information */
-    --primary-info-color: var(--dark, #27272b) var(--light, #f2f1e8);
-    --secondary-info-color: var(--dark, #a1a1aa) var(--light, #52525b);
 }

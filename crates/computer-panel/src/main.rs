@@ -14,7 +14,9 @@ fn main() {
         let app = use_store(App::default);
         let ui = use_store(Ui::default);
 
-        use_context_provider(|| net::ws::use_ws(app));
+        let client = net::ws::use_ws(app);
+
+        use_context_provider(|| client);
         use_context_provider(|| ReadStore::from(app));
         use_context_provider(|| ui);
 

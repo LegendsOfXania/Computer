@@ -1,21 +1,45 @@
 use dioxus::prelude::*;
+use dioxus_primitives::{
+    ContentSide,
+    hover_card::{HoverCard, HoverCardContent, HoverCardTrigger},
+};
+
+use crate::components::action::use_actions;
 
 #[css_module("/assets/style/header/header.css")]
 struct Styles;
+
 #[component]
 pub fn Header() -> Element {
+    let actions = use_actions();
+
     rsx! {
-        header {
+        header { class: Styles::header,
             nav {
-                // doc
+                a {
+                    class: Styles::item,
+                    href: "https://legendsofxania.github.io/Computer/docs/",
+                    target: "_blank",
+                    "Doc"
+                }
 
-                // library
+                HoverCard { class: Styles::popover,
+                    HoverCardTrigger { class: Styles::item, "Library" }
+                    HoverCardContent { class: Styles::popup, side: ContentSide::Bottom }
+                }
 
-                // search
+                HoverCard { class: Styles::popover,
+                    HoverCardTrigger { class: Styles::item, "Search" }
+                    HoverCardContent { class: Styles::popup, side: ContentSide::Bottom }
+                }
             }
 
             button {
-                // push
+                class: Styles::push,
+                onclick: move |_| {
+                    spawn(async move { actions.push().await });
+                },
+                "Push"
             }
         }
     }

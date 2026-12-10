@@ -1,0 +1,18 @@
+html,
+body {
+    background: var(--primary-color);
+    color: var(--secondary-color);
+}
+
+.editor {
+    position: fixed;
+    inset: 0 30px;
+    display: flex;
+    flex-direction: column;
+    border-inline: 1px solid var(--primary-color-6);
+}
+
+.content {
+    flex: 1;
+    min-height: 0;
+}

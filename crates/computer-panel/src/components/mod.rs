@@ -4,6 +4,7 @@ mod header;
 
 use dioxus::prelude::*;
 use crate::components::editor::Editor;
+use crate::components::header::Header;
 
 #[component]
 pub fn Panel() -> Element {
@@ -11,6 +12,8 @@ pub fn Panel() -> Element {
         Stylesheet { href: asset!("/assets/style/dx-components-theme.css") }
         document::Link { rel: "icon", href: asset!("/assets/favicon.ico") }
 
-        Editor {}
+        Editor {
+            Header {}
+        }
     }
 }

@@ -19,12 +19,12 @@ impl<Lens> Store<Ui, Lens> {
         *self.entry().read()
     }
 
-    pub fn select_page(&mut self, page: Option<PageId>) {
+    pub fn select_page_and_clear_entry(&mut self, page: Option<PageId>) {
         self.page().set(page);
         self.entry().set(None);
     }
 
-    pub fn select_entry(&mut self, app: ReadStore<App>, entry: Option<EntryId>) {
+    pub fn select_entry_and_sync_page(&mut self, app: ReadStore<App>, entry: Option<EntryId>) {
         let page = entry.and_then(|entry| app.library().read().page_of(entry).map(|page| page.id));
 
         if let Some(page) = page {

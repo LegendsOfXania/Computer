@@ -37,6 +37,8 @@ html[data-theme="light"] [class~="dxc-system"] {
 }
 
 :root {
+    --font-family: "Azeret Mono";
+
     /* Primary colors — backgrounds and surfaces */
     --primary-color: var(--dark, #101013) var(--light, #fafaf4);
     --primary-color-1: var(--dark, #101013) var(--light, #fafaf4);
@@ -70,4 +72,16 @@ html[data-theme="light"] [class~="dxc-system"] {
     /* Error */
     --primary-error-color: var(--dark, #3b2024) var(--light, #fcebed);
     --secondary-error-color: var(--dark, #f05b62) var(--light, #d93640);
+}
+
+@font-face {
+    font-family: "Azeret Mono";
+    src: url("../style/font/AzeretMono[wght].woff2") format("woff2");
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+body {
+    font-family: var(--font-family), monospace;
 }

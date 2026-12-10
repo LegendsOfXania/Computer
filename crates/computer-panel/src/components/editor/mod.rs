@@ -1,16 +1,18 @@
 use dioxus::prelude::*;
-use crate::components::header::Header;
 
 #[css_module("assets/style/editor/editor.css")]
 struct Styles;
 
 #[component]
-pub fn Editor() -> Element {
+pub fn Editor(children: Element) -> Element {
     rsx! {
-        div { class: Styles::editor,
-            Header {}
+        div {
+            class: Styles::editor,
 
-            main { class: Styles::content }
+            main {
+                class: Styles::content,
+                {children}
+            }
         }
     }
 }

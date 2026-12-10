@@ -19,9 +19,7 @@
     align-items: center;
     height: 100%;
     padding: 0 16px;
-    border: 0;
     border-right: 1px solid var(--primary-color-6);
-    background: none;
     color: inherit;
     font: inherit;
     text-decoration: none;
@@ -31,13 +29,11 @@
 
 .popup {
     position: absolute;
-    top: calc(100% + 1px);
     left: -1px;
     box-sizing: border-box;
     min-width: 320px;
     min-height: 128px;
     border: 1px solid var(--primary-color-6);
-    border-top: 0;
     background: var(--primary-color);
     animation: open 0.15s ease-out;
 }
@@ -56,5 +52,4 @@
     color: var(--primary-color);
     font: inherit;
     cursor: pointer;
-    transition: opacity 0.15s;
 }

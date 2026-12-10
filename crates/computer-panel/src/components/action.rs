@@ -24,14 +24,6 @@ pub struct Actions {
     ui: Store<Ui>,
 }
 
-pub fn use_actions() -> Actions {
-    Actions {
-        client: use_client(),
-        app: use_app(),
-        ui: use_ui(),
-    }
-}
-
 fn field_updates(old: &Entry, new: &Entry) -> Vec<Action> {
     let Some(Value::Struct(names)) = new.values.first() else {
         return Vec::new();
@@ -136,7 +128,7 @@ impl Actions {
     }
 
     pub async fn delete_page(self, id: PageId) {
-        // TODO: confirm before deleting the page
+        // TODO: confirm before deleting the page inside of the component, not the action
 
         // TODO: use the page order of the library tree instead of the priority only
         let next = {
@@ -171,7 +163,7 @@ impl Actions {
         let mut ui = self.ui;
 
         if deleted && ui.selected_page() == Some(id) {
-            ui.select_page(next);
+            ui.select_page_and_clear_entry(next);
         }
     }
 
@@ -220,7 +212,7 @@ impl Actions {
         let mut ui = self.ui;
 
         if deleted && ui.selected_entry() == Some(id) {
-            ui.select_entry(self.app, None);
+            ui.select_entry_and_sync_page(self.app, None);
         }
     }
 
@@ -235,7 +227,7 @@ impl Actions {
         let mut ui = self.ui;
 
         if moved {
-            ui.select_entry(self.app, Some(entry_id));
+            ui.select_entry_and_sync_page(self.app, Some(entry_id));
         }
     }
 
@@ -289,6 +281,14 @@ impl Actions {
 
         let mut ui = self.ui;
 
-        ui.select_entry(self.app, Some(id));
+        ui.select_entry_and_sync_page(self.app, Some(id));
+    }
+}
+
+pub fn use_actions() -> Actions {
+    Actions {
+        client: use_client(),
+        app: use_app(),
+        ui: use_ui(),
     }
 }

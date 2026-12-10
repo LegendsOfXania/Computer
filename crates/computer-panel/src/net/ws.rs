@@ -178,7 +178,7 @@ async fn send(
 async fn endpoint() -> Result<(String, Option<String>), String> {
     document::eval(
         r#"return [
-            (location.protocol === "https:" ? "wss://" : "ws://") + "location.host",
+            (location.protocol === "https:" ? "wss://" : "ws://") + location.host,
             new URLSearchParams(location.hash.slice(1)).get("t"),
         ];"#
     )

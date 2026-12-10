@@ -44,3 +44,5 @@ pub fn Header() -> Element {
         }
     }
 }
+
+//todo font & i18n

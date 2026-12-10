@@ -1,0 +1,73 @@
+/* This file contains the theme variables for the styled dioxus-components components. You only
+ * need to import this file once in your project root.
+ */
+
+html[data-theme="dark"] {
+    --dark: initial;
+    --light: ;
+}
+
+html[data-theme="light"] {
+    --dark: ;
+    --light: initial;
+}
+
+html[data-theme="dark"] [class~="dxc-system"] {
+    --dxc-light-on: ;
+    --dxc-dark-on: initial;
+}
+
+html[data-theme="light"] [class~="dxc-system"] {
+    --dxc-light-on: initial;
+    --dxc-dark-on: ;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --dark: initial;
+        --light: ;
+    }
+}
+
+@media (prefers-color-scheme: light) {
+    :root {
+        --dark: ;
+        --light: initial;
+    }
+}
+
+:root {
+    /* Primary colors — backgrounds and surfaces */
+    --primary-color: var(--dark, #101013) var(--light, #fafaf4);
+    --primary-color-1: var(--dark, #101013) var(--light, #fafaf4);
+    --primary-color-2: var(--dark, #1a1a1e) var(--light, #ffffff);
+    --primary-color-3: var(--dark, #1a1a1e) var(--light, #f8f8f4);
+    --primary-color-4: var(--dark, #27272b) var(--light, #f2f1e8);
+    --primary-color-5: var(--dark, #27272b) var(--light, #e8e7de);
+    --primary-color-6: var(--dark, #35353b) var(--light, #deddd4);
+    --primary-color-7: var(--dark, #484850) var(--light, #c5c4bb);
+
+    /* Secondary colors — foregrounds and text */
+    --secondary-color: var(--dark, #fafaf4) var(--light, #101013);
+    --secondary-color-1: var(--dark, #fafaf4) var(--light, #1a1a1e);
+    --secondary-color-2: var(--dark, #f2f1e8) var(--light, #27272b);
+    --secondary-color-3: var(--dark, #d4d4d8) var(--light, #3f3f46);
+    --secondary-color-4: var(--dark, #a1a1aa) var(--light, #52525b);
+    --secondary-color-5: var(--dark, #6d6d78) var(--light, #71717a);
+    --secondary-color-6: var(--dark, #484850) var(--light, #a1a1aa);
+
+    /* Highlight colors */
+    --focused-border-color: var(--dark, #ff5229) var(--light, #ff5229);
+
+    /* Success */
+    --primary-success-color: var(--dark, #172f25) var(--light, #e8f7ef);
+    --secondary-success-color: var(--dark, #45ba82) var(--light, #27865a);
+
+    /* Warning */
+    --primary-warning-color: var(--dark, #342a16) var(--light, #fff5df);
+    --secondary-warning-color: var(--dark, #ffaf01) var(--light, #b77900);
+
+    /* Error */
+    --primary-error-color: var(--dark, #3b2024) var(--light, #fcebed);
+    --secondary-error-color: var(--dark, #f05b62) var(--light, #d93640);
+}

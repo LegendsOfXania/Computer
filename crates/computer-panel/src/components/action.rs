@@ -1,30 +1,35 @@
+
 use computer_model::{
     Entry, EntryDefinition, Value,
     id::{EntryId, PageId},
+    library::LibraryStoreExt,
     page::{Page, PageKind},
     protocol::action::Action,
 };
-use dioxus::{document, signals::ReadableExt};
-use dioxus_i18n::{te, tid};
+use dioxus::{logger::tracing::warn, prelude::*};
+use dioxus_stores::{ReadStore, Store};
 
 use crate::{
-    components::utils::toast::Toasts,
-    state::{app::AppState, ui::UiState},
-    ws::Client,
+    net::client::{Client, use_client},
+    state::{
+        app::{App, AppStoreExt, use_app},
+        ui::{Ui, UiStoreImplExt, use_ui},
+    },
 };
 
 #[derive(Clone, Copy)]
 pub struct Actions {
-    app: AppState,
-    ui: UiState,
     client: Client,
-    toast: Toasts,
+    app: ReadStore<App>,
+    ui: Store<Ui>,
 }
 
-async fn confirm(message: String) -> bool {
-    let mut eval = document::eval("dioxus.send(window.confirm(await dioxus.recv()))");
-
-    eval.send(message).is_ok() && matches!(eval.recv::<bool>().await, Ok(true))
+pub fn use_actions() -> Actions {
+    Actions {
+        client: use_client(),
+        app: use_app(),
+        ui: use_ui(),
+    }
 }
 
 fn field_updates(old: &Entry, new: &Entry) -> Vec<Action> {
@@ -78,28 +83,17 @@ fn link_duplicate(entry: &Entry, source: EntryId, duplicate: EntryId) -> Option<
     Some(entry)
 }
 
+fn fail(title: &'static str, error: &str) {
+    // TODO: toast.error(tid!(title), te!(error).unwrap_or(error))
+    warn!("{title}: {error}");
+}
+
 impl Actions {
-    #[must_use]
-    pub fn new(app: AppState, ui: UiState, client: Client, toast: Toasts) -> Self {
-        Self {
-            app,
-            ui,
-            client,
-            toast,
-        }
-    }
-
-    fn fail(self, title: &'static str, error: String) {
-        let message = te!(&error).unwrap_or(error);
-
-        self.toast.error(tid!(title), message);
-    }
-
     async fn run(self, title: &'static str, action: Action) -> bool {
         match self.client.request(action).await {
             Ok(()) => true,
             Err(error) => {
-                self.fail(title, error);
+                fail(title, &error);
                 false
             }
         }
@@ -107,16 +101,18 @@ impl Actions {
 
     pub async fn push(self) {
         match self.client.request(Action::Push).await {
-            Ok(()) => self.toast.success(tid!("toast-push-succes")),
-            Err(error) => self.fail("toast-push-failed", error),
+            Ok(()) => {
+                // TODO: toast.success(tid!("toast-push-succes"))
+            }
+            Err(error) => fail("toast-push-failed", &error),
         }
     }
 
-    pub async fn create_page(self, kind: PageKind) -> Option<PageId> {
-        let page = match Page::new(tid!("library-new-page-name"), kind) {
+    pub async fn create_page(self, name: String, kind: PageKind) -> Option<PageId> {
+        let page = match Page::new(name, kind) {
             Ok(page) => page,
             Err(error) => {
-                self.fail("toast-create-page-failed", error);
+                fail("toast-create-page-failed", &error);
                 return None;
             }
         };
@@ -129,7 +125,7 @@ impl Actions {
     }
 
     pub async fn edit_page(self, id: PageId, change: impl FnOnce(&mut Page)) {
-        let Some(mut page) = self.app.with_page(id, Page::clone) else {
+        let Some(mut page) = self.app.library().pages().read().get(&id).cloned() else {
             return;
         };
 
@@ -140,10 +136,15 @@ impl Actions {
     }
 
     pub async fn delete_page(self, id: PageId) {
+        // TODO: confirm before deleting the page
+
+        // TODO: use the page order of the library tree instead of the priority only
         let next = {
-            let library = self.app.library.read();
-            let mut pages: Vec<_> = library
-                .pages
+            let mut pages: Vec<_> = self
+                .app
+                .library()
+                .pages()
+                .read()
                 .values()
                 .map(|page| (page.priority, page.id))
                 .collect();
@@ -164,16 +165,13 @@ impl Actions {
         };
 
         let deleted = self
-            .run(
-                "toast-delete-page-failed",
-                Action::DeletePage { page_id: id },
-            )
+            .run("toast-delete-page-failed", Action::DeletePage { page_id: id })
             .await;
 
         let mut ui = self.ui;
 
-        if deleted && ui.get_opened_page() == Some(id) {
-            ui.set_opened_page(next);
+        if deleted && ui.selected_page() == Some(id) {
+            ui.select_page(next);
         }
     }
 
@@ -185,7 +183,7 @@ impl Actions {
         let entry = match Entry::try_from(definition) {
             Ok(entry) => entry,
             Err(error) => {
-                self.fail("toast-create-entry-failed", error);
+                fail("toast-create-entry-failed", &error);
                 return None;
             }
         };
@@ -213,21 +211,16 @@ impl Actions {
     }
 
     pub async fn delete_entry(self, id: EntryId) {
-        if !confirm(tid!("inspector-delete-confirm")).await {
-            return;
-        }
+        // TODO: confirm(tid!("inspector-delete-confirm"))
 
         let deleted = self
-            .run(
-                "toast-delete-entry-failed",
-                Action::DeleteEntry { entry_id: id },
-            )
+            .run("toast-delete-entry-failed", Action::DeleteEntry { entry_id: id })
             .await;
 
         let mut ui = self.ui;
 
-        if deleted && ui.get_opened_entry() == Some(id) {
-            ui.set_opened_entry(&self.app, None);
+        if deleted && ui.selected_entry() == Some(id) {
+            ui.select_entry(self.app, None);
         }
     }
 
@@ -242,14 +235,14 @@ impl Actions {
         let mut ui = self.ui;
 
         if moved {
-            ui.set_opened_entry(&self.app, Some(entry_id));
+            ui.select_entry(self.app, Some(entry_id));
         }
     }
 
     pub async fn duplicate_entry(self, source: Entry, linked: bool) {
         let Some(page_id) = self
             .app
-            .library
+            .library()
             .read()
             .page_of(source.id())
             .map(|page| page.id)
@@ -259,7 +252,7 @@ impl Actions {
 
         let id = match EntryId::generate() {
             Ok(id) => id,
-            Err(error) => return self.fail("toast-create-entry-failed", error),
+            Err(error) => return fail("toast-create-entry-failed", &error),
         };
 
         let source_id = source.id();
@@ -274,9 +267,9 @@ impl Actions {
         if linked {
             actions.extend(
                 self.app
-                    .library
+                    .library()
+                    .entries()
                     .read()
-                    .entries
                     .values()
                     .filter(|entry| entry.id() != id)
                     .filter_map(|entry| {
@@ -296,6 +289,6 @@ impl Actions {
 
         let mut ui = self.ui;
 
-        ui.set_opened_entry(&self.app, Some(id));
+        ui.select_entry(self.app, Some(id));
     }
 }

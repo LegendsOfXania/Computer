@@ -18,13 +18,3 @@ pub use wit::{Entry, EntryDefinition, Field, FieldKind, FieldNode, Node, Value};
 
 #[cfg(feature = "extension")]
 pub use wit::{Fire, Interaction, Trigger};
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Registry(pub Vec<EntryDefinition>);
-
-impl Registry {
-    #[must_use]
-    pub fn new(entries: Vec<EntryDefinition>) -> Self {
-        Self(entries)
-    }
-}

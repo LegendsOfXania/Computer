@@ -9,6 +9,7 @@ use crate::{
 };
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "store", derive(dioxus_stores::Store))]
 pub struct Library {
     pub pages: IndexMap<PageId, Page>,
     pub entries: IndexMap<EntryId, Entry>,

@@ -10,21 +10,26 @@
     display: flex;
 }
 
-.popover {
-    position: relative;
+.item,
+.push {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    font: inherit;
+    cursor: pointer;
 }
 
 .item {
-    display: flex;
-    align-items: center;
     height: 100%;
     padding: 0 16px;
     border-right: 1px solid var(--primary-color-6);
     color: inherit;
-    font: inherit;
     text-decoration: none;
-    cursor: pointer;
     transition: background 0.15s;
+}
+
+.popover {
+    position: relative;
 }
 
 .popup {
@@ -38,6 +43,38 @@
     animation: open 0.15s ease-out;
 }
 
+.push {
+    --right: calc(100% - 20px - 1.25em);
+    position: relative;
+    overflow: hidden;
+    padding: 0 calc(20px + 1.75em) 0 20px;
+    border: 0;
+    background: var(--secondary-color);
+    color: var(--primary-color);
+}
+
+.push span {
+    transition: transform 0.25s 0.15s ease-out;
+}
+
+.push:hover span {
+    transform: translateX(1.75em);
+}
+
+.push svg {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--right);
+    margin: auto 0;
+    animation: push-leave 0.4s;
+}
+
+.push:hover svg {
+    left: 20px;
+    animation-name: push-hover;
+}
+
 @keyframes open {
     from {
         opacity: 0;
@@ -45,11 +82,44 @@
     }
 }
 
-.push {
-    padding: 0 20px;
-    border: 0;
-    background: var(--secondary-color);
-    color: var(--primary-color);
-    font: inherit;
-    cursor: pointer;
+@keyframes push-hover {
+    0% {
+        left: var(--right);
+        translate: 0;
+        animation-timing-function: ease-in;
+    }
+    49.9% {
+        left: var(--right);
+        translate: 3em;
+    }
+    50% {
+        left: 20px;
+        translate: -3em;
+        animation-timing-function: ease-out;
+    }
+    100% {
+        left: 20px;
+        translate: 0;
+    }
+}
+
+@keyframes push-leave {
+    0% {
+        left: 20px;
+        translate: 0;
+        animation-timing-function: ease-in;
+    }
+    49.9% {
+        left: 20px;
+        translate: -3em;
+    }
+    50% {
+        left: var(--right);
+        translate: 3em;
+        animation-timing-function: ease-out;
+    }
+    100% {
+        left: var(--right);
+        translate: 0;
+    }
 }

@@ -1,6 +1,7 @@
 mod action;
 mod editor;
 mod header;
+mod icon;
 
 use dioxus::prelude::*;
 use crate::components::editor::Editor;

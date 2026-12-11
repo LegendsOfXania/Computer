@@ -5,6 +5,7 @@ use dioxus_primitives::{
 };
 
 use crate::components::action::use_actions;
+use crate::components::icon::Icon;
 
 #[css_module("/assets/style/header/header.css")]
 struct Styles;
@@ -16,21 +17,31 @@ pub fn Header() -> Element {
     rsx! {
         header { class: Styles::header,
             nav {
+                HoverCard { class: Styles::popover,
+                    HoverCardTrigger {
+                        class: Styles::item,
+
+                        Icon { name: "book-open" }
+                        span { "Library" }
+                    }
+                    HoverCardContent { class: Styles::popup, side: ContentSide::Bottom }
+                }
+
+                HoverCard { class: Styles::popover,
+                    HoverCardTrigger {
+                        class: Styles::item,
+
+                        Icon { name: "search" }
+                        span { "Finder" }
+                    }
+                    HoverCardContent { class: Styles::popup, side: ContentSide::Bottom }
+                }
+
                 a {
                     class: Styles::item,
                     href: "https://legendsofxania.github.io/Computer/docs/",
-                    target: "_blank",
-                    "Doc"
-                }
 
-                HoverCard { class: Styles::popover,
-                    HoverCardTrigger { class: Styles::item, "Library" }
-                    HoverCardContent { class: Styles::popup, side: ContentSide::Bottom }
-                }
-
-                HoverCard { class: Styles::popover,
-                    HoverCardTrigger { class: Styles::item, "Search" }
-                    HoverCardContent { class: Styles::popup, side: ContentSide::Bottom }
+                    Icon { name: "computer" }
                 }
             }
 
@@ -39,7 +50,9 @@ pub fn Header() -> Element {
                 onclick: move |_| {
                     spawn(async move { actions.push().await });
                 },
-                "Push"
+
+                Icon { name: "chevron-right" }
+                span { "Push" }
             }
         }
     }

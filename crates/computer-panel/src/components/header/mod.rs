@@ -17,6 +17,13 @@ pub fn Header() -> Element {
     rsx! {
         header { class: Styles::header,
             nav {
+                a {
+                    class: Styles::item,
+                    href: "https://legendsofxania.github.io/Computer/docs/",
+
+                    Icon { name: "computer" }
+                }
+
                 HoverCard { class: Styles::popover,
                     HoverCardTrigger {
                         class: Styles::item,
@@ -36,13 +43,6 @@ pub fn Header() -> Element {
                     }
                     HoverCardContent { class: Styles::popup, side: ContentSide::Bottom }
                 }
-
-                a {
-                    class: Styles::item,
-                    href: "https://legendsofxania.github.io/Computer/docs/",
-
-                    Icon { name: "computer" }
-                }
             }
 
             button {
@@ -58,4 +58,4 @@ pub fn Header() -> Element {
     }
 }
 
-//todo font & i18n
+//todo i18n

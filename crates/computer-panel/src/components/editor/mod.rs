@@ -12,6 +12,7 @@ pub fn Editor(children: Element) -> Element {
             main {
                 class: Styles::content,
                 {children}
+                //todo flow
             }
         }
     }

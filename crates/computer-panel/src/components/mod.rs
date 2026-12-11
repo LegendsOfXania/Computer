@@ -15,6 +15,7 @@ pub fn Panel() -> Element {
 
         Editor {
             Header {}
+            //todo inspector
         }
     }
 }

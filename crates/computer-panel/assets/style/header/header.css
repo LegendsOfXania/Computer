@@ -1,3 +1,4 @@
+
 .header {
     flex: none;
     display: flex;
@@ -40,7 +41,12 @@
     min-height: 128px;
     border: 1px solid var(--primary-color-6);
     background: var(--primary-color);
-    animation: open 0.15s ease-out;
+    animation: popup-open 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.popup.closing {
+    animation: popup-close 150ms cubic-bezier(0.4, 0, 1, 1) both;
+    pointer-events: none;
 }
 
 .push {
@@ -75,10 +81,27 @@
     animation-name: push-hover;
 }
 
-@keyframes open {
+@keyframes popup-open {
     from {
         opacity: 0;
-        transform: translateY(-6px);
+        clip-path: inset(0 0 100% 0);
+    }
+
+    to {
+        opacity: 1;
+        clip-path: inset(0);
+    }
+}
+
+@keyframes popup-close {
+    from {
+        opacity: 1;
+        clip-path: inset(0);
+    }
+
+    to {
+        opacity: 0;
+        clip-path: inset(0 0 100% 0);
     }
 }
 

@@ -22,7 +22,7 @@ computer-panel = { path = "crates/computer-panel" }
 cosmos-sdk = { path = "crates/cosmos-sdk" }
 cosmos-sdk-macro = { path = "crates/cosmos-sdk-macro" }
 
-pumpkin-plugin-api = "0.2.1"
+pumpkin-plugin-api = "0.3.0"
 
 arc-swap = "1.9.5"
 parking_lot = "0.13.0"

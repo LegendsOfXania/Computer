@@ -1,0 +1,33 @@
+.library {
+    display: grid;
+    grid-template-columns: 21rem 19rem;
+    height: min(32rem, 75vh);
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-right: 1px solid var(--primary-color-6);
+}
+
+.bar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--primary-color-6);
+}
+
+.heading {
+    margin: 0;
+    font-size: 1.05em;
+    font-weight: 600;
+}
+
+.scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: thin;
+}

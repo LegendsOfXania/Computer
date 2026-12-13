@@ -1,4 +1,6 @@
 pub(crate) mod client;
+#[cfg(feature = "mock")]
+pub(crate) mod mock;
 pub(crate) mod status;
 pub(crate) mod ws;
 

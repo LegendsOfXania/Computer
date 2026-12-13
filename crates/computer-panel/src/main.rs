@@ -17,6 +17,9 @@ fn main() {
         let ui = use_store(Ui::default);
         use_context_provider(|| ui);
 
+        #[cfg(feature = "mock")]
+        let client = net::mock::use_mock(app);
+        #[cfg(not(feature = "mock"))]
         let client = net::ws::use_ws(app);
         use_context_provider(|| client);
 

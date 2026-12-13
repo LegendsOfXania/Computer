@@ -1,4 +1,10 @@
+mod build;
+mod graph;
+mod layout;
+
 use dioxus::prelude::*;
+
+use graph::Graph;
 
 #[css_module("assets/style/editor/editor.css")]
 struct Styles;
@@ -12,7 +18,11 @@ pub fn Editor(children: Element) -> Element {
             main {
                 class: Styles::content,
                 {children}
-                //todo flow
+
+                div {
+                    class: Styles::graph,
+                    Graph {}
+                }
             }
         }
     }

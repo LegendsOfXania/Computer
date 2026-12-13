@@ -1,13 +1,14 @@
+mod dropdown;
+mod library;
+
 use dioxus::prelude::*;
-use dioxus_primitives::{
-    ContentSide,
-    hover_card::{HoverCard, HoverCardContent, HoverCardTrigger},
-};
 
 use crate::components::action::use_actions;
 use crate::components::icon::Icon;
+use dropdown::Dropdown;
+use library::Library;
 
-#[css_module("/assets/style/header/header.css")]
+#[css_module("assets/style/header/header.css")]
 struct Styles;
 
 #[component]
@@ -24,25 +25,9 @@ pub fn Header() -> Element {
                     Icon { name: "computer" }
                 }
 
-                HoverCard { class: Styles::popover,
-                    HoverCardTrigger {
-                        class: Styles::item,
+                Library {}
 
-                        Icon { name: "book-open" }
-                        span { "Library" }
-                    }
-                    HoverCardContent { class: Styles::popup, side: ContentSide::Bottom }
-                }
-
-                HoverCard { class: Styles::popover,
-                    HoverCardTrigger {
-                        class: Styles::item,
-
-                        Icon { name: "search" }
-                        span { "Finder" }
-                    }
-                    HoverCardContent { class: Styles::popup, side: ContentSide::Bottom }
-                }
+                Dropdown { icon: "search", label: "Finder" }
             }
 
             button {

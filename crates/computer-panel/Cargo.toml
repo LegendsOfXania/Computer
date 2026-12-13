@@ -19,5 +19,8 @@ futures-channel.workspace = true
 indexmap.workspace = true
 frizbee.workspace = true
 
+[features]
+mock = []
+
 [lints]
 workspace = true

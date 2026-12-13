@@ -1,0 +1,53 @@
+.dioxus-flow {
+    --df-bg: var(--primary-color);
+    --df-grid: var(--primary-color-4);
+    --df-edge: var(--secondary-color-6);
+    --df-edge-selected: var(--secondary-color-6);
+    --df-accent: var(--focused-border-color);
+    font-family: inherit;
+}
+
+.dioxus-flow .df-node-default {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 160px;
+    min-height: 49px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: smaller;
+    text-align: left;
+    background: var(--node-color, var(--primary-color-5));
+    color: var(--secondary-color);
+}
+
+.dioxus-flow .df-node.df-selected .df-node-default {
+    background: var(--focused-border-color);
+    color: var(--primary-color);
+    box-shadow: none;
+    outline: 3px solid var(--primary-color);
+    outline-offset: -6px;
+}
+
+.dioxus-flow .df-node-default.foreign {
+    opacity: 0.7;
+}
+
+.dioxus-flow .df-node-default.foreign:hover {
+    opacity: 1;
+}
+
+.dioxus-flow .df-node:focus {
+    outline: none;
+}
+
+.dioxus-flow .df-node:focus-visible .df-node-default {
+    outline: 3px solid var(--focused-border-color);
+    outline-offset: 3px;
+}
+
+.dioxus-flow .df-edge.cross-page .df-edge-path {
+    stroke-dasharray: 10 10;
+}

@@ -1,16 +1,25 @@
 .details {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 20px;
     min-height: 0;
-    padding: 16px;
+    padding: 24px;
     overflow: auto;
+}
+
+.head {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--primary-color-6);
 }
 
 .title {
     display: flex;
     align-items: center;
     gap: 0.5em;
+    font-size: 1.4em;
 }
 
 .name,
@@ -25,8 +34,8 @@
 
 .name {
     flex: 1;
-    margin: -4px -6px;
-    padding: 4px 6px;
+    margin: -4px -8px;
+    padding: 4px 8px;
     font-weight: 600;
 }
 
@@ -46,9 +55,10 @@
 }
 
 .field {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    align-items: center;
+    gap: 12px;
 }
 
 .field input {
@@ -66,6 +76,7 @@
     font-size: 0.8em;
 }
 
-.kind {
+.value {
+    padding: 7px 9px;
     text-transform: capitalize;
 }

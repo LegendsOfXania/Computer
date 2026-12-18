@@ -29,7 +29,7 @@ pub fn Library() -> Element {
     });
 
     rsx! {
-        Dropdown { icon: "book-open", label: "Library", pinned: editing(),
+        Dropdown { index: 0, icon: "book-open", label: "Library", pinned: editing(),
             div { class: Styles::library,
                 section { class: Styles::list,
                     div { class: Styles::bar,

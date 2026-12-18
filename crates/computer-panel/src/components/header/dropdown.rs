@@ -12,24 +12,35 @@ use crate::components::icon::Icon;
 #[css_module("assets/style/header/dropdown.css")]
 struct Styles;
 
+pub type Active = Signal<Option<usize>>;
+
 #[component]
 pub fn Dropdown(
+    index: usize,
     icon: &'static str,
     label: &'static str,
     #[props(default)] pinned: bool,
     children: Element,
 ) -> Element {
-    let mut hovered = use_signal(|| false);
-    let mut leave = use_debounce(Duration::from_millis(50), move |()| hovered.set(false));
+    let mut active = use_context::<Active>();
+    let mut leave = use_debounce(Duration::from_millis(50), move |()| {
+        if active() == Some(index) {
+            active.set(None);
+        }
+    });
+
+    let current = active();
+    let open = current == Some(index) || (pinned && current.is_none());
+    let hidden = current.is_some() && current != Some(index);
 
     rsx! {
         HoverCard {
             class: Styles::root,
-            open: Some(hovered() || pinned),
+            open: Some(open),
             on_open_change: move |value| {
                 leave.cancel();
                 if value {
-                    hovered.set(true);
+                    active.set(Some(index));
                 } else {
                     leave.action(());
                 }
@@ -40,7 +51,12 @@ pub fn Dropdown(
                 span { "{label}" }
             }
 
-            HoverCardContent { class: Styles::popup, side: ContentSide::Bottom, {children} }
+            HoverCardContent {
+                class: Styles::popup,
+                side: ContentSide::Bottom,
+                style: if hidden { "display: none" } else { "" },
+                {children}
+            }
         }
     }
 }

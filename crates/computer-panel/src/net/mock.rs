@@ -55,8 +55,8 @@ fn definition(kind: &str, tags: &[&str], icon: &str, color: &str) -> EntryDefini
             Field::new("message", FieldKind::String),
             Field::new("delay", FieldKind::Int),
             Field::new("silent", FieldKind::Bool),
-            Field::new("next", FieldKind::Reference),
-            Field::new("else", FieldKind::Reference),
+            Field::new("triggers", FieldKind::List),
+            Field::new("", FieldKind::Reference),
         ],
         icon: icon.into(),
         color: color.into(),
@@ -87,9 +87,9 @@ fn entry(id: &str, kind: &str, name: &str, links: &[&str]) -> Entry {
     entry.set("delay", [Value::Int(20)]);
     entry.set("silent", [Value::Bool(false)]);
 
-    for (field, target) in ["next", "else"].into_iter().zip(links) {
-        entry.set(field, [Value::from(EntryId::from(*target))]);
-    }
+    let mut triggers = vec![Value::List(u32::try_from(links.len()).unwrap_or_default())];
+    triggers.extend(links.iter().map(|id| Value::from(EntryId::from(*id))));
+    entry.set("triggers", triggers);
 
     entry
 }

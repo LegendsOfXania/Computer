@@ -27,7 +27,9 @@ impl<Lens> Store<Ui, Lens> {
     pub fn select_entry_and_sync_page(&mut self, app: ReadStore<App>, entry: Option<EntryId>) {
         let page = entry.and_then(|entry| app.library().read().page_of(entry).map(|page| page.id));
 
-        if let Some(page) = page {
+        if let Some(page) = page
+            && self.selected_page() != Some(page)
+        {
             self.page().set(Some(page));
         }
 

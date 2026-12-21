@@ -1,11 +1,14 @@
 use std::collections::HashMap;
 
-use dioxus::prelude::*;
+use computer_model::id::EntryId;
+use dioxus::{html::input_data::MouseButton, prelude::*};
 use dioxus_flow::prelude::*;
+use dioxus_primitives::context_menu::ContextMenuTrigger;
 
 use super::{
     build::{Data, build},
     layout::layout,
+    menu::Menu,
 };
 use crate::{
     components::icon::Icon,
@@ -24,6 +27,7 @@ pub fn Graph() -> Element {
     let mut nodes = use_signal(Vec::<Node<Data>>::new);
     let mut edges = use_signal(Vec::<Edge>::new);
     let handle = use_flow_handle::<Data>();
+    let mut target = use_signal(|| None);
 
     let graph = use_memo(move || match ui.selected_page() {
         Some(page) => build(&app.library().read(), &app.registry().read(), page),
@@ -111,36 +115,46 @@ pub fn Graph() -> Element {
     });
 
     rsx! {
-        Flow {
-            nodes,
-            edges,
-            handle,
-            fit_view: false,
-            delete_key: false,
-            nodes_draggable: false,
-            min_zoom: 0.5,
-            max_zoom: 1.5,
+        Menu { target,
+            Flow {
+                nodes,
+                edges,
+                handle,
+                fit_view: false,
+                delete_key: false,
+                nodes_draggable: false,
+                min_zoom: 0.5,
+                max_zoom: 1.5,
 
-            on_node_click: move |id: String| {
-                let selectable = nodes.peek().iter().any(|node| node.id == id && !node.data.foreign);
-
-                if selectable {
+                on_node_click: move |id: String| {
                     ui.select_entry_and_sync_page(app, Some(id.as_str().into()));
-                }
-            },
+                },
 
-            on_pane_click: move |_| ui.select_entry_and_sync_page(app, None),
+                on_pane_click: move |_| ui.select_entry_and_sync_page(app, None),
 
-            node_view: move |ctx: NodeViewCtx<Data>| rsx! {
-                div {
-                    class: if ctx.node.data.foreign { "df-node-default foreign" } else { "df-node-default" },
+                node_view: move |ctx: NodeViewCtx<Data>| {
+                    let id = EntryId::from(ctx.node.id.as_str());
 
-                    Icon { name: ctx.node.data.icon.clone() }
-                    span { class: "df-node-label", "{ctx.node.label}" }
-                }
-            },
+                    rsx! {
+                        ContextMenuTrigger {
+                            div {
+                                class: if ctx.node.data.foreign { "df-node-default foreign" } else { "df-node-default" },
+                                onpointerdown: move |event| {
+                                    if event.trigger_button() != Some(MouseButton::Primary) {
+                                        event.stop_propagation();
+                                    }
+                                },
+                                oncontextmenu: move |event| target.set(Some((id, event.client_coordinates()))),
 
-            Background { variant: BackgroundVariant::Lines, gap: 72.0 }
+                                Icon { name: ctx.node.data.icon.clone() }
+                                span { class: "df-node-label", "{ctx.node.label}" }
+                            }
+                        }
+                    }
+                },
+
+                Background { variant: BackgroundVariant::Lines, gap: 72.0 }
+            }
         }
     }
 }

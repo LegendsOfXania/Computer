@@ -1,6 +1,7 @@
 mod build;
 mod graph;
 mod layout;
+mod menu;
 
 use dioxus::prelude::*;
 

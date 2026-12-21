@@ -23,57 +23,6 @@ pub struct Actions {
     ui: Store<Ui>,
 }
 
-fn field_updates(old: &Entry, new: &Entry) -> Vec<Action> {
-    let Some(Value::Struct(names)) = new.values.first() else {
-        return Vec::new();
-    };
-
-    names
-        .iter()
-        .filter_map(|name| {
-            let (before, after) = (old.get(name)?, new.get(name)?);
-
-            (before.subtree() != after.subtree()).then(|| Action::UpdateEntry {
-                entry_id: new.id(),
-                field: name.clone(),
-                values: after.subtree().to_vec(),
-            })
-        })
-        .collect()
-}
-
-fn link_duplicate(entry: &Entry, source: EntryId, duplicate: EntryId) -> Option<Entry> {
-    let (source, duplicate) = (Value::from(source), Value::from(duplicate));
-    let mut lists = Vec::new();
-    let mut pending = vec![entry.root()];
-
-    while let Some(node) = pending.pop() {
-        if matches!(node.value(), Some(Value::List(_))) {
-            let has = |value: &Value| node.children().any(|item| item.value() == Some(value));
-
-            if has(&source) && !has(&duplicate) {
-                lists.push(node.index());
-            }
-        }
-
-        pending.extend(node.children());
-    }
-
-    if lists.is_empty() {
-        return None;
-    }
-
-    lists.sort_unstable_by(|a, b| b.cmp(a));
-
-    let mut entry = entry.clone();
-
-    for at in lists {
-        entry.insert(at, [duplicate.clone()]);
-    }
-
-    Some(entry)
-}
-
 impl Actions {
     async fn run(self, title: &'static str, action: Action) -> bool {
         match self.client.request(action).await {
@@ -197,8 +146,6 @@ impl Actions {
     }
 
     pub async fn delete_entry(self, id: EntryId) {
-        // TODO: confirm(tid!("inspector-delete-confirm"))
-
         let deleted = self
             .run("toast-delete-entry-failed", Action::DeleteEntry { entry_id: id })
             .await;
@@ -225,12 +172,14 @@ impl Actions {
         }
     }
 
-    pub async fn duplicate_entry(self, source: Entry, linked: bool) {
+    pub async fn duplicate_entry(self, mut source: Entry, linked: bool) {
+        let source_id = source.id();
+
         let Some(page_id) = self
             .app
             .library()
             .read()
-            .page_of(source.id())
+            .page_of(source_id)
             .map(|page| page.id)
         else {
             return;
@@ -244,30 +193,29 @@ impl Actions {
             }
         };
 
-        let source_id = source.id();
-
-        let entry = Entry {
+        let mut copy = Entry {
             id: id.to_string(),
-            ..source
+            ..source.clone()
         };
+        let mut link = None;
 
-        let mut actions = vec![Action::CreateEntry { entry, page_id }];
+        if let Some(at) = source.get("triggers").map(|triggers| triggers.index()) {
+            copy.set("triggers", [Value::List(0)]);
 
-        if linked {
-            actions.extend(
-                self.app
-                    .library()
-                    .entries()
-                    .read()
-                    .values()
-                    .filter(|entry| entry.id() != id)
-                    .filter_map(|entry| {
-                        link_duplicate(entry, source_id, id)
-                            .map(|updated| field_updates(entry, &updated))
-                    })
-                    .flatten(),
-            );
+            if linked && source.insert(at, [Value::from(id)]) {
+                link = source.get("triggers").map(|triggers| Action::UpdateEntry {
+                    entry_id: source_id,
+                    field: "triggers".into(),
+                    values: triggers.subtree().to_vec(),
+                });
+            }
         }
+
+        let mut actions = vec![Action::CreateEntry {
+            entry: copy,
+            page_id,
+        }];
+        actions.extend(link);
 
         if !self
             .run("toast-create-entry-failed", Action::Batch(actions))

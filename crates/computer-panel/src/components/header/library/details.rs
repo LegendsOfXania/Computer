@@ -1,19 +1,12 @@
 use std::rc::Rc;
 
-use computer_model::{id::PageId, page::Page};
+use computer_model::page::Page;
 use dioxus::prelude::*;
 
-use crate::components::{
-    action::{Actions, use_actions},
-    icon::Icon,
-};
+use crate::components::{action::use_actions, icon::Icon};
 
 #[css_module("assets/style/header/library/details.css")]
 struct Styles;
-
-fn edit(actions: Actions, id: PageId, change: impl FnOnce(&mut Page) + 'static) {
-    spawn(async move { actions.edit_page(id, change).await });
-}
 
 #[component]
 fn Input(
@@ -33,7 +26,7 @@ fn Input(
             value,
             onmounted: move |event| mounted.set(Some(event.data())),
             onkeydown: move |event| {
-                if event.key().to_string() == "Enter"
+                if event.key() == Key::Named(NamedKey::Enter)
                     && let Some(element) = mounted()
                 {
                     spawn(async move {
@@ -80,7 +73,9 @@ pub fn Details(page: Page, editing: Signal<bool>) -> Element {
                         onchange: move |value: String| {
                             let name = value.trim().to_owned();
                             if !name.is_empty() {
-                                edit(actions, id, move |page| page.name = name);
+                                spawn(async move {
+                                    actions.edit_page(id, move |page| page.name = name).await;
+                                });
                             }
                         },
                     }
@@ -102,7 +97,9 @@ pub fn Details(page: Page, editing: Signal<bool>) -> Element {
                     value: page.priority.to_string(),
                     onchange: move |value: String| {
                         if let Ok(priority) = value.parse::<i32>() {
-                            edit(actions, id, move |page| page.priority = priority);
+                            spawn(async move {
+                                actions.edit_page(id, move |page| page.priority = priority).await;
+                            });
                         }
                     },
                 }
@@ -114,11 +111,14 @@ pub fn Details(page: Page, editing: Signal<bool>) -> Element {
                     value: page.chapter.clone().unwrap_or_default(),
                     onchange: move |value: String| {
                         let chapter = value.trim().to_owned();
-                        edit(
-                            actions,
-                            id,
-                            move |page| page.chapter = (!chapter.is_empty()).then_some(chapter),
-                        );
+                        spawn(async move {
+                            actions
+                                .edit_page(
+                                    id,
+                                    move |page| page.chapter = (!chapter.is_empty()).then_some(chapter),
+                                )
+                                .await;
+                        });
                     },
                 }
             }

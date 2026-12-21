@@ -111,8 +111,6 @@ pub fn Graph() -> Element {
     });
 
     rsx! {
-        Stylesheet { href: asset!("assets/style/editor/flow.css") }
-
         Flow {
             nodes,
             edges,

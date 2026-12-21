@@ -1,4 +1,3 @@
-
 use computer_model::{
     Entry, EntryDefinition, Value,
     id::{EntryId, PageId},
@@ -75,17 +74,12 @@ fn link_duplicate(entry: &Entry, source: EntryId, duplicate: EntryId) -> Option<
     Some(entry)
 }
 
-fn fail(title: &'static str, error: &str) {
-    // TODO: toast.error(tid!(title), te!(error).unwrap_or(error))
-    warn!("{title}: {error}");
-}
-
 impl Actions {
     async fn run(self, title: &'static str, action: Action) -> bool {
         match self.client.request(action).await {
             Ok(()) => true,
             Err(error) => {
-                fail(title, &error);
+                warn!("{title}: {error}");
                 false
             }
         }
@@ -96,7 +90,7 @@ impl Actions {
             Ok(()) => {
                 // TODO: toast.success(tid!("toast-push-succes"))
             }
-            Err(error) => fail("toast-push-failed", &error),
+            Err(error) => warn!("toast-push-failed: {error}"),
         }
     }
 
@@ -104,7 +98,7 @@ impl Actions {
         let page = match Page::new(name, kind) {
             Ok(page) => page,
             Err(error) => {
-                fail("toast-create-page-failed", &error);
+                warn!("toast-create-page-failed: {error}");
                 return None;
             }
         };
@@ -175,7 +169,7 @@ impl Actions {
         let entry = match Entry::try_from(definition) {
             Ok(entry) => entry,
             Err(error) => {
-                fail("toast-create-entry-failed", &error);
+                warn!("toast-create-entry-failed: {error}");
                 return None;
             }
         };
@@ -244,7 +238,10 @@ impl Actions {
 
         let id = match EntryId::generate() {
             Ok(id) => id,
-            Err(error) => return fail("toast-create-entry-failed", &error),
+            Err(error) => {
+                warn!("toast-create-entry-failed: {error}");
+                return;
+            }
         };
 
         let source_id = source.id();

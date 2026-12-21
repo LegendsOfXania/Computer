@@ -28,6 +28,7 @@
     min-width: 320px;
     min-height: 128px;
     border: 1px solid var(--primary-color-6);
+    border-radius: 2px;
     background: var(--primary-color);
     animation: open 200ms cubic-bezier(0.16, 0.3, 0.6, 1) both;
 }

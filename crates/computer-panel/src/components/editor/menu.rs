@@ -46,7 +46,7 @@ pub fn Menu(target: ReadSignal<Option<(EntryId, ClientPoint)>>, children: Elemen
 
                 ContextMenuItem {
                     class: Styles::item,
-                    index: 0,
+                    index: 0usize,
                     value: "Duplicate",
                     on_select: move |_| duplicate(false),
 
@@ -56,7 +56,7 @@ pub fn Menu(target: ReadSignal<Option<(EntryId, ClientPoint)>>, children: Elemen
 
                 ContextMenuItem {
                     class: Styles::item,
-                    index: 1,
+                    index: 1usize,
                     value: "Duplicate & Link",
                     on_select: move |_| duplicate(true),
 
@@ -66,7 +66,7 @@ pub fn Menu(target: ReadSignal<Option<(EntryId, ClientPoint)>>, children: Elemen
 
                 ContextMenuItem {
                     class: Styles::item,
-                    index: 2,
+                    index: 2usize,
                     value: "Delete",
                     on_select: move |_| {
                         if let Some((id, _)) = target() {

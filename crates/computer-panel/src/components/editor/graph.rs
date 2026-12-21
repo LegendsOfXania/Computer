@@ -146,7 +146,11 @@ pub fn Graph() -> Element {
                                 },
                                 oncontextmenu: move |event| target.set(Some((id, event.client_coordinates()))),
 
-                                Icon { name: ctx.node.data.icon.clone() }
+                                Icon {
+                                    name: ctx.node.data.icon.clone(),
+                                    size: "1.75em",
+                                    stroke_width: 2.0,
+                                }
                                 span { class: "df-node-label", "{ctx.node.label}" }
                             }
                         }

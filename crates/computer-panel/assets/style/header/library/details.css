@@ -1,7 +1,7 @@
 .details {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 15px;
     min-height: 0;
     padding: 24px;
     overflow: auto;
@@ -57,12 +57,11 @@
     display: grid;
     grid-template-columns: 96px 1fr;
     align-items: center;
-    gap: 12px;
 }
 
 .field input {
     width: 100%;
-    padding: 6px 8px;
+    padding: 4px 3px;
     border-color: var(--primary-color-6);
     background: var(--primary-color-2);
 }

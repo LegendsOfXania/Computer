@@ -1,11 +1,13 @@
 mod dropdown;
+mod empty;
+mod finder;
 mod library;
 
 use dioxus::prelude::*;
 
 use crate::components::action::use_actions;
 use crate::components::icon::Icon;
-use dropdown::{Active, Dropdown};
+use finder::Finder;
 use library::Library;
 
 #[css_module("assets/style/header/header.css")]
@@ -14,7 +16,7 @@ struct Styles;
 #[component]
 pub fn Header() -> Element {
     let actions = use_actions();
-    use_context_provider::<Active>(|| Signal::new(None));
+    use_context_provider::<Signal<Option<usize>>>(|| Signal::new(None));
 
     rsx! {
         header { class: Styles::header,
@@ -28,7 +30,7 @@ pub fn Header() -> Element {
 
                 Library {}
 
-                Dropdown { index: 1, icon: "search", label: "Finder" }
+                Finder {}
             }
 
             button {

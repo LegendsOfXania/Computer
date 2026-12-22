@@ -1,0 +1,6 @@
+.finder {
+    display: flex;
+    flex-direction: column;
+    width: min(40rem, 70vw);
+    height: min(32rem, 75vh);
+}

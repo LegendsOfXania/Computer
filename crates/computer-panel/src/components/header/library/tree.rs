@@ -4,9 +4,8 @@ use computer_model::{id::PageId, page::Page};
 use dioxus::prelude::*;
 use dioxus_primitives::collapsible::{Collapsible, CollapsibleContent, CollapsibleTrigger};
 
-use super::empty::Empty;
 use crate::{
-    components::icon::Icon,
+    components::{header::empty::Empty, icon::Icon},
     state::ui::{UiStoreImplExt, use_ui},
 };
 

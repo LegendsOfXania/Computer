@@ -1,0 +1,97 @@
+.head {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-bottom: 1px solid var(--primary-color-6);
+}
+
+.bar {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 8px 10px;
+    border: 1px solid var(--primary-color-6);
+    background: var(--primary-color-2);
+    cursor: text;
+}
+
+.bar:focus-within {
+    border-color: var(--focused-border-color);
+}
+
+.scroll {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.track {
+    display: inline-grid;
+    min-width: 100%;
+}
+
+.render,
+.input {
+    grid-area: 1 / 1;
+    box-sizing: border-box;
+    padding: 0 2px 0 0;
+    font: inherit;
+    letter-spacing: normal;
+    line-height: 1.5;
+    white-space: pre;
+}
+
+.input {
+    width: 100%;
+    border: 0;
+    outline: none;
+    background: none;
+    color: transparent;
+    caret-color: var(--secondary-color);
+}
+
+.placeholder {
+    color: var(--secondary-color-5);
+}
+
+.operator {
+    color: var(--focused-border-color);
+    font-weight: inherit;
+}
+
+.help,
+.pending {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    color: var(--secondary-color-5);
+    font-size: 0.75em;
+}
+
+.pending {
+    justify-content: space-between;
+}
+
+.pending b {
+    color: var(--secondary-color);
+}
+
+.cancel {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    padding: 2px 8px;
+    border: 1px solid var(--primary-color-6);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.cancel:hover {
+    background: var(--primary-color-3);
+}

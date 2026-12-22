@@ -1,11 +1,12 @@
 mod state;
 mod net;
+mod search;
 mod components;
 
 use dioxus::prelude::*;
 use dioxus_stores::ReadStore;
 
-use state::{app::App, ui::Ui};
+use state::{app::App, search::Search, ui::Ui};
 
 use crate::components::Panel;
 
@@ -16,6 +17,9 @@ fn main() {
 
         let ui = use_store(Ui::default);
         use_context_provider(|| ui);
+
+        let search = use_store(Search::default);
+        use_context_provider(|| search);
 
         #[cfg(feature = "mock")]
         let client = net::mock::use_mock(app);

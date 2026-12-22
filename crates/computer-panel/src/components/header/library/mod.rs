@@ -1,17 +1,15 @@
 mod details;
-mod empty;
 mod tree;
 
 use computer_model::library::LibraryStoreExt;
 use dioxus::prelude::*;
 
-use super::dropdown::Dropdown;
+use super::{dropdown::Dropdown, empty::Empty};
 use crate::state::{
     app::{AppStoreExt, use_app},
     ui::{UiStoreImplExt, use_ui},
 };
 use details::Details;
-use empty::Empty;
 use tree::{Tree, build};
 
 #[css_module("assets/style/header/library/library.css")]

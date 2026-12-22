@@ -12,8 +12,6 @@ use crate::components::icon::Icon;
 #[css_module("assets/style/header/dropdown.css")]
 struct Styles;
 
-pub type Active = Signal<Option<usize>>;
-
 #[component]
 pub fn Dropdown(
     index: usize,
@@ -22,7 +20,7 @@ pub fn Dropdown(
     #[props(default)] pinned: bool,
     children: Element,
 ) -> Element {
-    let mut active = use_context::<Active>();
+    let mut active = use_context::<Signal<Option<usize>>>();
     let mut leave = use_debounce(Duration::from_millis(50), move |()| {
         if active() == Some(index) {
             active.set(None);

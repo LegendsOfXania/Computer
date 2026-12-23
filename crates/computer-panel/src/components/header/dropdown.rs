@@ -44,7 +44,10 @@ pub fn Dropdown(
                 }
             },
 
-            HoverCardTrigger { class: Styles::trigger,
+            HoverCardTrigger {
+                class: Styles::trigger,
+                onmousedown: move |event: MouseEvent| event.prevent_default(),
+
                 Icon { name: icon }
                 span { "{label}" }
             }

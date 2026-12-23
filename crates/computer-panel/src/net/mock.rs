@@ -74,9 +74,9 @@ fn registry() -> HashMap<String, EntryDefinition> {
         definition("note", &["sequence"], "note", ""),
         definition("npc", &["static"], "user", "#f05b62"),
     ]
-        .into_iter()
-        .map(|definition| (definition.kind.clone(), definition))
-        .collect()
+    .into_iter()
+    .map(|definition| (definition.kind.clone(), definition))
+    .collect()
 }
 
 fn entry(id: &str, kind: &str, name: &str, links: &[&str]) -> Entry {
@@ -179,10 +179,10 @@ fn library() -> Library {
             "Aldric", "Brenna", "Cedric", "Dara", "Elowen", "Fenn", "Gwyn", "Hale", "Isolde",
             "Joren", "Kira", "Lorcan", "Mira", "Nolan", "Orla", "Pike", "Quinn", "Rowan",
         ]
-            .iter()
-            .enumerate()
-            .map(|(index, name)| entry(&format!("n{:02}", index + 1), "npc", name, &[]))
-            .collect(),
+        .iter()
+        .enumerate()
+        .map(|(index, name)| entry(&format!("n{:02}", index + 1), "npc", name, &[]))
+        .collect(),
     );
 
     let kinds = ["trigger", "message", "give", "action", "delay"];

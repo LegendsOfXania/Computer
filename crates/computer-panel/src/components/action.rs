@@ -100,7 +100,10 @@ impl Actions {
         };
 
         let deleted = self
-            .run("toast-delete-page-failed", Action::DeletePage { page_id: id })
+            .run(
+                "toast-delete-page-failed",
+                Action::DeletePage { page_id: id },
+            )
             .await;
 
         let mut ui = self.ui;
@@ -129,8 +132,8 @@ impl Actions {
             "toast-create-entry-failed",
             Action::CreateEntry { entry, page_id },
         )
-            .await
-            .then_some(id)
+        .await
+        .then_some(id)
     }
 
     pub async fn edit_field(self, entry_id: EntryId, field: String, values: Vec<Value>) -> bool {
@@ -142,12 +145,15 @@ impl Actions {
                 values,
             },
         )
-            .await
+        .await
     }
 
     pub async fn delete_entry(self, id: EntryId) {
         let deleted = self
-            .run("toast-delete-entry-failed", Action::DeleteEntry { entry_id: id })
+            .run(
+                "toast-delete-entry-failed",
+                Action::DeleteEntry { entry_id: id },
+            )
             .await;
 
         let mut ui = self.ui;

@@ -38,12 +38,19 @@ pub struct Client {
 }
 
 impl Client {
-    pub fn new(tx: Coroutine<ClientMessage>, app: ReadStore<App>, requests: CopyValue<Requests>) -> Self {
+    pub fn new(
+        tx: Coroutine<ClientMessage>,
+        app: ReadStore<App>,
+        requests: CopyValue<Requests>,
+    ) -> Self {
         Self { tx, app, requests }
     }
 
     pub async fn request(mut self, action: Action) -> Answer {
-        if !matches!(self.app.status().try_peek().as_deref(), Ok(Status::Connected)) {
+        if !matches!(
+            self.app.status().try_peek().as_deref(),
+            Ok(Status::Connected)
+        ) {
             return Err("net-not-connected".into());
         }
 

@@ -122,7 +122,11 @@ fn put<T: 'static>(mut target: impl Writable<Target = T>, value: T) -> Result<()
     Ok(())
 }
 
-fn handle(message: ServerMessage, app: Store<App>, mut requests: CopyValue<Requests>) -> Result<(), String> {
+fn handle(
+    message: ServerMessage,
+    app: Store<App>,
+    mut requests: CopyValue<Requests>,
+) -> Result<(), String> {
     match message {
         ServerMessage::Library(library) => put(app.library(), library),
 
@@ -137,7 +141,10 @@ fn handle(message: ServerMessage, app: Store<App>, mut requests: CopyValue<Reque
         ServerMessage::Players(players) => put(app.players(), players),
 
         ServerMessage::Response { id, result } => {
-            requests.try_write().map_err(|error| error.to_string())?.resolve(id, result);
+            requests
+                .try_write()
+                .map_err(|error| error.to_string())?
+                .resolve(id, result);
 
             Ok(())
         }
@@ -180,9 +187,9 @@ async fn endpoint() -> Result<(String, Option<String>), String> {
         r#"return [
             (location.protocol === "https:" ? "wss://" : "ws://") + location.host,
             new URLSearchParams(location.hash.slice(1)).get("t"),
-        ];"#
+        ];"#,
     )
-        .join()
-        .await
-        .map_err(|error| error.to_string())
+    .join()
+    .await
+    .map_err(|error| error.to_string())
 }

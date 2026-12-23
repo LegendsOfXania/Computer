@@ -91,10 +91,10 @@ pub fn build(
                         foreign,
                     },
                 )
-                    .style(format!("--node-color: {color};"))
-                    .sides(Side::Left, Side::Right)
-                    .selectable(!foreign)
-                    .draggable(false),
+                .style(format!("--node-color: {color};"))
+                .sides(Side::Left, Side::Right)
+                .selectable(!foreign)
+                .draggable(false),
             )
         })
         .collect();

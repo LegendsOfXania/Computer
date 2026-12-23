@@ -1,8 +1,6 @@
 use computer_model::{id::EntryId, library::LibraryStoreExt};
 use dioxus::{html::geometry::ClientPoint, prelude::*};
-use dioxus_primitives::context_menu::{
-    ContextMenu, ContextMenuContent, ContextMenuItem,
-};
+use dioxus_primitives::context_menu::{ContextMenu, ContextMenuContent, ContextMenuItem};
 
 use crate::{
     components::{action::use_actions, icon::Icon},

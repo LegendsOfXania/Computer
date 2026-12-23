@@ -44,16 +44,16 @@ impl Query {
     pub fn allows(&self, item: &Item) -> bool {
         any(&self.kinds, |kind| item.kind.eq_ignore_ascii_case(kind))
             && any(&self.extensions, |wanted| {
-            super::extension(&item.kind).eq_ignore_ascii_case(wanted)
-        })
+                super::extension(&item.kind).eq_ignore_ascii_case(wanted)
+            })
             && any(&self.chapters, |chapter| {
-            item.chapter
-                .split_at_checked(chapter.len())
-                .is_some_and(|(start, rest)| {
-                    start.eq_ignore_ascii_case(chapter)
-                        && (rest.is_empty() || rest.starts_with('.'))
-                })
-        })
+                item.chapter
+                    .split_at_checked(chapter.len())
+                    .is_some_and(|(start, rest)| {
+                        start.eq_ignore_ascii_case(chapter)
+                            && (rest.is_empty() || rest.starts_with('.'))
+                    })
+            })
     }
 
     fn apply(&mut self, token: &str) -> bool {

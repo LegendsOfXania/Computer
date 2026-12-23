@@ -3,9 +3,9 @@ mod editor;
 mod header;
 mod icon;
 
-use dioxus::prelude::*;
 use crate::components::editor::Editor;
 use crate::components::header::Header;
+use dioxus::prelude::*;
 
 #[component]
 pub fn Panel() -> Element {

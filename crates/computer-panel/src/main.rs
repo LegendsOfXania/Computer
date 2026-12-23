@@ -1,7 +1,7 @@
-mod state;
+mod components;
 mod net;
 mod search;
-mod components;
+mod state;
 
 use dioxus::prelude::*;
 use dioxus_stores::ReadStore;

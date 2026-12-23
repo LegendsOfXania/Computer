@@ -135,3 +135,6 @@ fn split(input: &str) -> Vec<(usize, &str)> {
         .map(|token| (token.as_ptr().addr() - input.as_ptr().addr(), token))
         .collect()
 }
+
+//todo: try to make the search engine working even when the word is not fully written ei: sequ -> sequence
+//yeah, my English is as good as a sausage inside a car and waiting for its friend to join it. I know.

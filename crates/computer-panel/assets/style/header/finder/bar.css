@@ -1,7 +1,6 @@
 .head {
     flex: none;
     padding: 12px;
-    border-bottom: 1px solid var(--primary-color-6);
 }
 
 .bar {
@@ -16,6 +15,10 @@
 
 .bar:focus-within {
     border-color: var(--focused-border-color);
+}
+
+.bar:focus-within svg {
+    color: var(--focused-border-color);
 }
 
 .scroll {

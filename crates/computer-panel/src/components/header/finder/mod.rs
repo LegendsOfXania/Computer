@@ -36,3 +36,5 @@ pub fn Finder() -> Element {
         }
     }
 }
+
+//todo: keyboard nav

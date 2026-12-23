@@ -43,7 +43,6 @@ dioxus-stores = "0.8.0-alpha.4"
 dioxus-timers = "0.8.0-alpha.4"
 dioxus-primitives = { git = "https://github.com/DioxusLabs/components", branch = "v0.8" }
 dioxus-flow = { git = "https://github.com/LegendsOfXania/dioxus-flow" } # todo use the official one again when it will be updated
-dioxus-i18n = "0.7.0-alpha.1"
 
 frizbee = { version = "0.13.0", default-features = false }
 gloo-net = { version = "0.8.0", features = ["websocket"] }

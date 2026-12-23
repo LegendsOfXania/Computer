@@ -34,6 +34,8 @@ impl<Lens> Store<Ui, Lens> {
         }
 
         self.entry().set(entry);
+
+        //todo: find a way to sync the cam too when selecting a node
     }
 }
 

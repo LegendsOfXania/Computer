@@ -122,6 +122,22 @@ pub fn Details(page: Page, editing: Signal<bool>) -> Element {
                     },
                 }
             }
+
+            button {
+                class: Styles::delete,
+                r#type: "button",
+                title: "Delete this page.",
+                "aria-label": "Delete this page.",
+                onclick: move |_| {
+                    spawn(async move {
+                        actions.delete_page(id).await;
+                    });
+
+                    editing.set(false);
+                },
+
+                Icon { name: "trash" }
+            }
         }
     }
 }

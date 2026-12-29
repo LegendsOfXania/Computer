@@ -78,3 +78,15 @@
     padding: 7px 9px;
     text-transform: capitalize;
 }
+
+.delete {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: auto;
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}

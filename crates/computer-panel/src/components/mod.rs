@@ -11,7 +11,6 @@ use dioxus::prelude::*;
 pub fn Panel() -> Element {
     rsx! {
         Stylesheet { href: asset!("/assets/style/dx-components-theme.css") }
-        Stylesheet { href: asset!("assets/style/editor/flow.css") }
 
         document::Link { rel: "icon", href: asset!("/assets/favicon.ico") }
 

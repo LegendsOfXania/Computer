@@ -13,6 +13,8 @@ struct Styles;
 #[component]
 pub fn Editor(children: Element) -> Element {
     rsx! {
+        Stylesheet { href: asset!("assets/style/editor/flow.css") }
+        
         div {
             class: Styles::editor,
 

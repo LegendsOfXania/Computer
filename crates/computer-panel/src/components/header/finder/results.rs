@@ -20,9 +20,15 @@ pub fn Results(on_select: EventHandler<Target>) -> Element {
 
     let items = use_memo(move || index(&app.library().read(), &app.registry().read()));
     let results = use_memo(move || {
+        let query = format!(
+            "{} {}",
+            state.prefix().read(),
+            state.query().read()
+        );
+
         search(
             &items.read(),
-            &state.query().read(),
+            &query,
             state.pending().read().as_ref(),
         )
     });
@@ -32,7 +38,7 @@ pub fn Results(on_select: EventHandler<Target>) -> Element {
             if results.read().is_empty() {
                 Empty { icon: "inbox", label: "No results" }
             }
-            for (category , items) in results() {
+            for (category, items) in results() {
                 Section { key: "{category.name()}", category, items, on_select }
             }
         }

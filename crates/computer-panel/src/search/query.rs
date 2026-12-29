@@ -63,9 +63,11 @@ impl Query {
         let (name, value) = operator.split_once(':').unwrap_or((operator, ""));
 
         let list = match name.to_ascii_lowercase().as_str() {
+            "e" | "entry" => self.within(&[Category::NewEntry, Category::Entry]),
             "ne" => self.within(&[Category::NewEntry]),
-            "e" | "ee" | "entry" => self.within(&[Category::Entry]),
+            "ee" => self.within(&[Category::Entry]),
             "p" | "page" => self.within(&[Category::NewPage, Category::Page]),
+            "ep" => self.within(&[Category::Page]),
             "np" => self.within(&[Category::NewPage]),
             "k" | "kind" | "type" => &mut self.kinds,
             "ext" | "extension" => &mut self.extensions,

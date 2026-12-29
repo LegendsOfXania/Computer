@@ -1,5 +1,3 @@
-use serde::{Deserialize, Serialize};
-
 mod wit;
 pub mod id;
 #[cfg(feature = "panel")]

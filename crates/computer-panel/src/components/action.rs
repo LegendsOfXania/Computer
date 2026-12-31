@@ -10,8 +10,10 @@ use dioxus_stores::{ReadStore, Store};
 
 use crate::{
     net::client::{Client, use_client},
+    search::{Target, page_name},
     state::{
         app::{App, AppStoreExt, use_app},
+        search::{Search, SearchStoreImplExt, use_search},
         ui::{Ui, UiStoreImplExt, use_ui},
     },
 };
@@ -21,6 +23,7 @@ pub struct Actions {
     client: Client,
     app: ReadStore<App>,
     ui: Store<Ui>,
+    search: Store<Search>,
 }
 
 impl Actions {
@@ -136,7 +139,7 @@ impl Actions {
         .then_some(id)
     }
 
-    pub async fn edit_field(self, entry_id: EntryId, field: String, values: Vec<Value>) -> bool {
+    pub async fn edit_field(self, entry_id: EntryId, field: String, values: Vec<Value>) {
         self.run(
             "toast-edit-entry-failed",
             Action::UpdateEntry {
@@ -145,7 +148,7 @@ impl Actions {
                 values,
             },
         )
-        .await
+        .await;
     }
 
     pub async fn delete_entry(self, id: EntryId) {
@@ -163,7 +166,7 @@ impl Actions {
         }
     }
 
-    pub async fn move_entry(self, entry_id: EntryId, page_id: PageId) {
+    pub async fn move_entry_to_page(self, entry_id: EntryId, page_id: PageId) {
         let moved = self
             .run(
                 "toast-edit-entry-failed",
@@ -176,6 +179,37 @@ impl Actions {
         if moved {
             ui.select_entry_and_sync_page(self.app, Some(entry_id));
         }
+    }
+
+    pub fn move_entry(mut self, entry_id: EntryId) {
+        let Some(page) = self
+            .app
+            .library()
+            .read()
+            .page_of(entry_id)
+            .cloned()
+        else {
+            return;
+        };
+
+        self.search.open(
+            format!("!ep !np !kind:{}", page.kind.as_str()),
+            move |target| match target {
+                Target::Page(page_id, _) => {
+                    spawn(self.move_entry_to_page(entry_id, page_id));
+                }
+
+                Target::NewPage(kind) => {
+                    spawn(async move {
+                        if let Some(page_id) = self.create_page(page_name(kind), kind).await {
+                            self.move_entry_to_page(entry_id, page_id).await;
+                        }
+                    });
+                }
+
+                _ => {}
+            },
+        );
     }
 
     pub async fn duplicate_entry(self, mut source: Entry, linked: bool) {
@@ -241,5 +275,6 @@ pub fn use_actions() -> Actions {
         client: use_client(),
         app: use_app(),
         ui: use_ui(),
+        search: use_search(),
     }
 }

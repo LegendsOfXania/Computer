@@ -1,0 +1,33 @@
+.switch {
+    flex: none;
+    width: 32px;
+    height: 18px;
+    padding: 2px;
+    border: 1px solid var(--primary-color-6);
+    border-radius: 2px;
+    background: var(--primary-color-2);
+    cursor: pointer;
+}
+
+.switch[data-state="checked"] {
+    border-color: var(--focused-border-color);
+    background: var(--focused-border-color);
+}
+
+.switch:focus-visible {
+    outline: 1px solid var(--focused-border-color);
+    outline-offset: 2px;
+}
+
+.thumb {
+    display: block;
+    width: 12px;
+    height: 12px;
+    background: var(--secondary-color-5);
+    transition: translate 0.15s;
+}
+
+.switch[data-state="checked"] .thumb {
+    translate: 14px;
+    background: var(--primary-color);
+}

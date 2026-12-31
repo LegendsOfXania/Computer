@@ -1,0 +1,17 @@
+.input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 5px 8px;
+    border: 1px solid var(--primary-color-6);
+    border-radius: 2px;
+    background: var(--primary-color-2);
+    color: inherit;
+    font: inherit;
+    resize: vertical;
+}
+
+.input:focus {
+    outline: none;
+    border-color: var(--focused-border-color);
+}

@@ -1,0 +1,24 @@
+.reference {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--primary-color-6);
+    border-left: 3px solid var(--color, var(--primary-color-6));
+    border-radius: 2px;
+    background: var(--primary-color-2);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.reference:hover {
+    background: var(--primary-color-3);
+}
+
+.reference:focus-visible {
+    outline: none;
+    border-color: var(--focused-border-color);
+}

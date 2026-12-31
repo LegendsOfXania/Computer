@@ -1,0 +1,59 @@
+.root {
+    position: relative;
+}
+
+.menu {
+    position: absolute;
+    z-index: 10;
+    top: 100%;
+    right: 0;
+    width: max-content;
+    min-width: 200px;
+    padding: 4px 0;
+    border: 1px solid var(--primary-color-6);
+    background: var(--primary-color);
+    animation: actions-open 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.menu[data-state="closed"] {
+    animation: actions-close 150ms cubic-bezier(0.4, 0, 1, 1) both;
+    pointer-events: none;
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+    padding: 5px 12px;
+    cursor: pointer;
+    outline: none;
+}
+
+.item:hover,
+.item:focus-visible {
+    background: var(--primary-color-3);
+}
+
+@keyframes actions-open {
+    from {
+        opacity: 0;
+        clip-path: inset(0 0 100% 0);
+    }
+
+    to {
+        opacity: 1;
+        clip-path: inset(0);
+    }
+}
+
+@keyframes actions-close {
+    from {
+        opacity: 1;
+        clip-path: inset(0);
+    }
+
+    to {
+        opacity: 0;
+        clip-path: inset(0 0 100% 0);
+    }
+}

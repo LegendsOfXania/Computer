@@ -124,7 +124,7 @@ pub fn Graph() -> Element {
                 delete_key: false,
                 nodes_draggable: false,
                 min_zoom: 0.5,
-                max_zoom: 1.5,
+                max_zoom: 2.0,
 
                 on_node_click: move |id: String| {
                     ui.select_entry_and_sync_page(app, Some(id.as_str().into()));

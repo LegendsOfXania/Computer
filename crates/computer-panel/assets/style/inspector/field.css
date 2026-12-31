@@ -1,0 +1,19 @@
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: 18px;
+    color: var(--secondary-color-4);
+    font-size: 0.8em;
+}
+
+.label {
+    flex: 1;
+    text-transform: capitalize;
+}

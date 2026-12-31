@@ -64,8 +64,40 @@ fn definition(kind: &str, tags: &[&str], icon: &str, color: &str) -> EntryDefini
     }
 }
 
+fn flagged(name: &str, kind: FieldKind, flag: &str) -> Field {
+    let mut field = Field::new(name, kind);
+    field.flags.insert(flag.into(), "true".into());
+    field
+}
+
+/// One field of each composite kind, to try the inspector.
+fn showcase() -> Vec<Field> {
+    let text = |name| Field::new(name, FieldKind::String);
+
+    vec![
+        flagged("description", FieldKind::String, "multiline"),
+        Field::new(
+            "sound",
+            FieldKind::Enum(vec!["ding".into(), "bell".into(), "pop".into()]),
+        ),
+        flagged("volume", FieldKind::Float, "optional"),
+        Field::new("title", FieldKind::Struct(2)),
+        text("text"),
+        Field::new("fade", FieldKind::Int),
+        Field::new("placeholders", FieldKind::Map),
+        text(""),
+        text(""),
+        Field::new(
+            "location",
+            FieldKind::Variant(vec![("player".into(), 0), ("world".into(), 2)]),
+        ),
+        text("world"),
+        Field::new("height", FieldKind::Int),
+    ]
+}
+
 fn registry() -> HashMap<String, EntryDefinition> {
-    [
+    let mut registry: HashMap<String, EntryDefinition> = [
         definition("trigger", &["sequence"], "zap", "#ff5229"),
         definition("message", &["sequence"], "message", "#6aa9ff"),
         definition("give", &["sequence"], "gift", "#45ba82"),
@@ -76,7 +108,13 @@ fn registry() -> HashMap<String, EntryDefinition> {
     ]
     .into_iter()
     .map(|definition| (definition.kind.clone(), definition))
-    .collect()
+    .collect();
+
+    if let Some(message) = registry.get_mut("message") {
+        message.fields.extend(showcase());
+    }
+
+    registry
 }
 
 fn entry(id: &str, kind: &str, name: &str, links: &[&str]) -> Entry {
